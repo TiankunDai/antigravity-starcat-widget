@@ -18,7 +18,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const BIND_HOST = '127.0.0.1';
 const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -186,7 +186,13 @@ function isAllowedOrigin(origin) {
   if (!origin) return true;
   try {
     const u = new URL(origin);
-    if (u.protocol === 'file:' || u.protocol === 'vscode-webview:' || u.protocol === 'app:') return true;
+    if (
+      u.protocol === 'file:' ||
+      u.protocol === 'vscode-webview:' ||
+      u.protocol === 'vscode-file:' ||
+      u.protocol === 'app:' ||
+      u.protocol === 'antigravity:'
+    ) return true;
     return u.hostname === '127.0.0.1' || u.hostname === 'localhost';
   } catch {
     return false;
@@ -1482,6 +1488,10 @@ async function startServer(opts = {}) {
       }
       if (sub === 'desktop.json') {
         if (!desktop) return sendJson(res, req, { ok: false, error: '桌面模式正在初始化，请稍后重试' }, 503);
+        // Always attach CORS headers before delegating to desktopSupervisor (which uses raw res.writeHead)
+        for (const [k, v] of Object.entries(corsHeadersFor(req))) {
+          res.setHeader(k, v);
+        }
         return await desktop.handler(req, res);
       }
 

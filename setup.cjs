@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Antigravity StarCat Widget 一键安装 / 卸载 / 自检脚本 (v1.1.0)
+ * Antigravity StarCat Widget 一键安装 / 卸载 / 自检脚本 (v1.1.2)
  * - 安装和卸载均先通过 /health 校验插件身份与 PID 再安全停止 Sidecar（修复 P1-17）
  * - 同卷原子替换 app.asar 并自动保留干净备份（修复 P2-1）
  */
@@ -124,7 +124,7 @@ async function stopRunningSidecar(pluginDir = PLUGIN_DEST_DIR) {
 async function installPluginFiles() {
   await stopRunningSidecar();
   fs.mkdirSync(PLUGIN_DEST_DIR, { recursive: true });
-  for (const f of ['plugin.json', 'README.md', 'LICENSE']) {
+  for (const f of ['plugin.json', 'icon.png', 'README.md', 'LICENSE']) {
     const src = path.join(REPO_ROOT, f);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(PLUGIN_DEST_DIR, f));
   }

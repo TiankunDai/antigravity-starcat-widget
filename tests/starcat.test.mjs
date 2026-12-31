@@ -112,12 +112,45 @@ test('Windows .bat scripts strictly use CRLF and preload_hud fixes P0-1, P1-3, P
   assert.ok(hud.includes("document.querySelector('.dshwv-root')"), 'P1-3: right inset must target .dshwv-root');
   assert.ok(hud.includes('.dshwv-menu-open') && hud.includes('hasVisibleWhaleOverlay'), 'P1-4: overlay detection must use real visible classes');
   assert.ok(hud.includes('async function pollLoop()'), 'P1-5: single-flight poll loop');
+  assert.equal(hud.includes('if (!directOk)'), false, 'v1.1.2: preload_hud must unconditionally install IPC fetch shim');
+  const setupSrc = fs.readFileSync(path.join(ROOT, 'setup.cjs'), 'utf8');
+  assert.ok(setupSrc.includes("'icon.png'"), 'v1.1.2: setup.cjs must sync icon.png for desktop tray');
 });
 
-test('electron-runtime.mjs no longer defaults to ~/.dsh (P1-18)', () => {
+test('electron-runtime.mjs no longer defaults to ~/.dsh and findElectron discovers runtime/electron/<ver> (P1-18, v1.1.2)', async () => {
   const er = fs.readFileSync(path.join(ROOT, 'lib', 'desktop', 'electron-runtime.mjs'), 'utf8');
   assert.equal(er.includes("'.dsh'"), false, 'electron-runtime.mjs must not write to ~/.dsh');
   assert.equal(er.includes('另一个 DSH 实例'), false, 'electron-runtime.mjs must not say DSH');
+  const { findElectron, DEFAULT_ELECTRON_VERSION } = await import(new URL('../lib/desktop/electron-runtime.mjs', import.meta.url));
+  const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), 'starcat-elec-'));
+  const prevData = process.env.STARCAT_DATA_DIR;
+  const prevEl = process.env.STARCAT_ELECTRON;
+  const prevDshEl = process.env.DSH_WHALE_ELECTRON;
+  const prevPetEl = process.env.DSH_PET_ELECTRON;
+  const prevElDir = process.env.STARCAT_ELECTRON_DIR;
+  const prevDshDir = process.env.DSH_WHALE_ELECTRON_DIR;
+  try {
+    process.env.STARCAT_DATA_DIR = tmpData;
+    delete process.env.STARCAT_ELECTRON;
+    delete process.env.DSH_WHALE_ELECTRON;
+    delete process.env.DSH_PET_ELECTRON;
+    delete process.env.STARCAT_ELECTRON_DIR;
+    delete process.env.DSH_WHALE_ELECTRON_DIR;
+    const verDir = path.join(tmpData, 'runtime', 'electron', DEFAULT_ELECTRON_VERSION);
+    fs.mkdirSync(verDir, { recursive: true });
+    const binName = process.platform === 'win32' ? 'electron.exe' : 'electron';
+    const fakeBin = path.join(verDir, binName);
+    fs.writeFileSync(fakeBin, 'stub', 'utf8');
+    assert.equal(findElectron(), fakeBin, 'findElectron must discover binary in runtime/electron/<ver>');
+  } finally {
+    if (prevData === undefined) delete process.env.STARCAT_DATA_DIR; else process.env.STARCAT_DATA_DIR = prevData;
+    if (prevEl !== undefined) process.env.STARCAT_ELECTRON = prevEl;
+    if (prevDshEl !== undefined) process.env.DSH_WHALE_ELECTRON = prevDshEl;
+    if (prevPetEl !== undefined) process.env.DSH_PET_ELECTRON = prevPetEl;
+    if (prevElDir !== undefined) process.env.STARCAT_ELECTRON_DIR = prevElDir;
+    if (prevDshDir !== undefined) process.env.DSH_WHALE_ELECTRON_DIR = prevDshDir;
+    try { fs.rmSync(tmpData, { recursive: true, force: true }); } catch {}
+  }
 });
 
 test('v1.1.1 whale-widget.js removes DeepSeek/DSH/ledger/peak UI and preserves 哦鲸鲸', () => {
@@ -198,6 +231,20 @@ test('sidecar server end-to-end: Map routes, PUT persistence, path traversal 400
     // P1-2: Foreign Origin rejected with 403
     const badOrigin = await reqRaw('/dsh-whale/size.json', 'PUT', { scale: 2 }, { Origin: 'https://evil.example.com' });
     assert.equal(badOrigin.status, 403);
+    const badDesktopOrigin = await reqRaw('/dsh-whale/desktop.json', 'POST', { action: 'status' }, { Origin: 'https://evil.example.com' });
+    assert.equal(badDesktopOrigin.status, 403);
+
+    // v1.1.2: desktop.json supports cross-origin Antigravity/Electron origins with Access-Control-Allow-Origin
+    for (const allowedOrigin of ['app://antigravity', 'vscode-file://vscode-app', 'http://127.0.0.1:9999']) {
+      const optRes = await reqRaw('/dsh-whale/desktop.json', 'OPTIONS', null, { Origin: allowedOrigin });
+      assert.equal(optRes.status, 204);
+      assert.equal(optRes.headers.get('access-control-allow-origin'), allowedOrigin);
+      const deskRes = await reqRaw('/dsh-whale/desktop.json', 'POST', { action: 'status' }, { Origin: allowedOrigin });
+      assert.equal(deskRes.status, 200);
+      assert.equal(deskRes.headers.get('access-control-allow-origin'), allowedOrigin, `desktop.json must emit ACAO for ${allowedOrigin}`);
+      const deskJson = await deskRes.json();
+      assert.equal(deskJson.ok, true);
+    }
 
     // P1-2: Path traversal rejected with 400
     const badRole = await reqRaw('/dsh-whale/roles.json', 'POST', { role: { id: '../../pwn' }, image: 'data:image/png;base64,iVBORw0KGgo=' });

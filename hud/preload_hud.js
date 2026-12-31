@@ -66,24 +66,40 @@
       const prefix = baseUrl.replace(/\/+$/, '');
       window.fetch = async function (input, init) {
         try {
+          const isReqObj = typeof Request !== 'undefined' && input instanceof Request;
           const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-          if (urlStr && (urlStr.startsWith(prefix + '/dsh-whale/') || urlStr.startsWith('/dsh-whale/'))) {
+          if (urlStr && (urlStr.startsWith(prefix + '/') || urlStr.startsWith('/dsh-whale/'))) {
             const relPath = urlStr.startsWith(prefix) ? urlStr.slice(prefix.length) : urlStr;
-            const method = (init && init.method) || 'GET';
+            const method = String((init && init.method) || (isReqObj && input.method) || 'GET').toUpperCase();
             const headers = {};
-            if (init && init.headers) {
-              if (init.headers instanceof Headers) init.headers.forEach((v, k) => { headers[k] = v; });
-              else Object.assign(headers, init.headers);
-            }
+            const copyHeaders = (src) => {
+              if (!src) return;
+              if (typeof Headers !== 'undefined' && src instanceof Headers) src.forEach((v, k) => { headers[k] = v; });
+              else if (Array.isArray(src)) src.forEach(([k, v]) => { headers[k] = v; });
+              else Object.assign(headers, src);
+            };
+            if (isReqObj) copyHeaders(input.headers);
+            if (init && init.headers) copyHeaders(init.headers);
             let bodyBase64 = '';
-            if (init && init.body != null) {
-              if (typeof init.body === 'string') bodyBase64 = Buffer.from(init.body, 'utf8').toString('base64');
-              else if (init.body instanceof ArrayBuffer) bodyBase64 = Buffer.from(new Uint8Array(init.body)).toString('base64');
+            const rawBody = init && init.body !== undefined ? init.body : null;
+            if (rawBody !== null && rawBody !== undefined) {
+              if (typeof rawBody === 'string') bodyBase64 = Buffer.from(rawBody, 'utf8').toString('base64');
+              else if (rawBody instanceof ArrayBuffer) bodyBase64 = Buffer.from(new Uint8Array(rawBody)).toString('base64');
+              else if (ArrayBuffer.isView(rawBody)) bodyBase64 = Buffer.from(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength).toString('base64');
+              else if (typeof URLSearchParams !== 'undefined' && rawBody instanceof URLSearchParams) bodyBase64 = Buffer.from(rawBody.toString(), 'utf8').toString('base64');
+              else bodyBase64 = Buffer.from(String(rawBody), 'utf8').toString('base64');
+            } else if (isReqObj && method !== 'GET' && method !== 'HEAD') {
+              try {
+                const ab = await input.clone().arrayBuffer();
+                if (ab && ab.byteLength) bodyBase64 = Buffer.from(new Uint8Array(ab)).toString('base64');
+              } catch {}
             }
             const res = await ipcRenderer.invoke('starcat:http', { method, path: relPath, headers, bodyBase64 });
+            const status = (res && res.status) || 502;
             const buf = res && res.bodyBase64 ? Buffer.from(res.bodyBase64, 'base64') : Buffer.alloc(0);
-            return new Response(buf, {
-              status: (res && res.status) || 502,
+            const respBody = (status === 204 || status === 304) ? null : buf;
+            return new Response(respBody, {
+              status,
               headers: { 'Content-Type': (res && res.contentType) || 'application/octet-stream' }
             });
           }
@@ -228,16 +244,8 @@
       const boot = await ipcRenderer.invoke('starcat:get-boot');
       if (!boot || !boot.ok || !boot.url) return;
 
-      let directOk = false;
-      try {
-        const r = await fetch(boot.url + '/health', { cache: 'no-store' });
-        directOk = r && r.ok;
-      } catch {
-        directOk = false;
-      }
-      if (!directOk) {
-        installIpcFetchShim(boot.url);
-      }
+      // Always route Sidecar /dsh-whale/* & /health requests through Electron IPC to eliminate cross-origin CORS/CSP issues
+      installIpcFetchShim(boot.url);
 
       window.__dshWhaleBase = boot.url + '/dsh-whale/';
       window.__dshWhaleEventBus = window.__dshWhaleEventBus || createEventBus();

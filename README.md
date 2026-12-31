@@ -58,7 +58,8 @@ npm test
 
 ---
 
-## 🙏 开源致谢（MIT）
+## 🙏 致谢
 
-- 挂件核心引擎、自定义泡泡/角色编辑器、音效及三大官方 MOD 源自 **[MeteorNOX/DeepSeek-Balance-Whale-Widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)**（MIT License）
-- Antigravity Sidecar 遥测协议、WCV 右侧边栏避让及 `app.asar` 补丁机制参考 **[yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer)**（MIT License）
+- **星辉猫娘人设**：感谢 **[ZipZipPipe](https://space.bilibili.com/4168597?spm_id_from=333.337.0.0)** 提供星辉猫娘角色设定参考图
+- **挂件核心引擎**：挂件交互内核、自定义泡泡/角色编辑器、音效及三大官方 MOD 源自 **[MeteorNOX/DeepSeek-Balance-Whale-Widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)**（MIT License）
+- **Antigravity 接入参考**：Antigravity Sidecar 遥测协议、WCV 右侧边栏避让及 `app.asar` 补丁机制参考 **[yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer)**（MIT License）

@@ -8,7 +8,7 @@
 
 1. **全新星辉猫娘 Q 版贴边立绘（6 帧透明差分）**
    - 蓝紫渐变卷发 + 粉紫挑染 + 双发髻 + 猫耳 + 四芒星发饰 + 玫红/琥珀异瞳 + 深蓝金边立领；
-   - 自动随 Antigravity 状态平滑交叉过渡切换：`idle`（待机）/ `bubble`（说话冒泡）/ `eat`（AI 思考吃大米）/ `xd`（戳一戳按压）/ `grin`（回合完成庆祝）/ `wait`（权限/审查待确认提醒）。
+   - 自动随 Antigravity 状态平滑交叉过渡切换：`idle`（待机）/ `bubble`（说话冒泡）/ `eat`（AI 思考啃小鱼干）/ `xd`（戳一戳按压）/ `grin`（回合完成庆祝）/ `wait`（权限/审查待确认提醒）。
 2. **余额模块全面改造为 Antigravity 周额度遥测**
    - Sidecar 实时对接 Antigravity Language Server（`RetrieveUserQuotaSummary` / `GetAllCascadeTrajectories`）；
    - 第 1 次点击默认展示 **周额度剩余 %（主视觉）+ 周重置倒计时 + 5h 额度剩余与重置倒计时 + 低周额度预警状态**，所有字段均可在分栏泡泡编辑器中自由勾选、排序、配色与自定义模板；

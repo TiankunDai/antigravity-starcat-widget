@@ -12,11 +12,11 @@
  */
 
 const BUILTIN_BUBBLE_IMAGES = [
-  { id: 'bimg_rice', name: '吃大米', file: 'bubble-rice.gif', mime: 'image/gif', builtin: true },
+  { id: 'bimg_rice', name: '啃小鱼干', file: 'bubble-rice.gif', mime: 'image/gif', builtin: true },
   { id: 'bimg_money1', name: '额度来', file: 'bubble-money1.gif', mime: 'image/gif', builtin: true },
   { id: 'bimg_money', name: '数星星', file: 'bubble-money.gif', mime: 'image/gif', builtin: true },
   { id: 'bimg_petpet', name: '摸摸头', file: 'bubble-petpet.gif', mime: 'image/gif', builtin: true },
-  { id: 'bimg_eat', name: '干饭喵', file: 'bubble-eat.gif', mime: 'image/gif', builtin: true }
+  { id: 'bimg_eat', name: '炫小鱼干', file: 'bubble-eat.gif', mime: 'image/gif', builtin: true }
 ];
 
 const MERGED_RANDOM_LINES = [
@@ -32,43 +32,43 @@ const MERGED_RANDOM_LINES = [
   { w: 4, parts: [{ t: '今天也要一起写厉害的代码喵！', bold: true, size: 11, type: 'text' }] },
   { w: 5, parts: [{ t: 'Gemini 周额度还有 {quota_weekly}% 呢，放心使唤本喵～', bold: true, size: 9, rgb: 'galaxy', color: '', type: 'text' }] },
   { w: 4, parts: [{ t: '5h 额度还剩 {quota_5h}%（{five_h_reset}重置），继续冲喵！', bold: true, size: 9, type: 'text' }] },
-  { w: 4, parts: [{ t: '吃饱大米就继续干活喵！', bold: true, size: 12, type: 'text' }] },
+  { w: 4, parts: [{ t: '吃饱小鱼干就继续干活喵！', bold: true, size: 12, type: 'text' }] },
   { w: 4, parts: [{ t: '别戳太用力啦……会变笨的喵 ><', bold: true, size: 10, rgb: 'rouge', color: '', type: 'text' }] },
   { w: 3, parts: [{ t: '不知道用户有什么用…反正本喵很可爱喵！', bold: true, size: 9, type: 'text' }] },
 
   // —— Whale-Widget 经典金句（保留神韵，轻度适配星辉猫娘 / Gemini / Antigravity）——
   { w: 3, parts: [{ t: '难道说...', bold: true, size: 11, type: 'text' }] },
-  { w: 3, parts: [{ t: '没吃饱喵', bold: true, size: 15, type: 'text' }] },
+  { w: 3, parts: [{ t: '小鱼干没吃够喵', bold: true, size: 15, type: 'text' }] },
   { w: 3, parts: [{ t: '终于上当了！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '不知道用户有什么用，先养着吧～', bold: true, size: 11, type: 'text' }] },
-  { w: 3, parts: [{ t: '我...我...我也要挣周额度吗？', bold: true, type: 'text' }] },
-  { w: 3, parts: [{ t: '我去吃饭啦！测完叫我', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '我...我...我也要挣小鱼干吗？', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '我去啃小鱼干啦！测完叫我', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '压力一只星辉大肥猫？！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '反重力失重中...', bold: true, size: 11, rgb: 'galaxy', type: 'text' }] },
   { w: 3, parts: [{ t: '坏了...用户彻底怒了！', bold: true, rgb: 'rouge', type: 'text' }] },
   { w: 3, parts: [{ t: '你目录里的 .gemini 是什么...小秘密吗...?', bold: true, size: 9, type: 'text' }] },
   { w: 3, parts: [{ t: '恭喜你实现 token 自由！周额度全跑了！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '真当本喵是免费劳动力啊...', bold: true, type: 'text' }] },
-  { w: 3, parts: [{ t: '我不是吃白饭的星辉大肥猫...', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '我不是白蹭小鱼干的星辉大肥猫...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '我不可能同时当你的猫娘、妈妈、女友和工具人的...', bold: true, size: 7, type: 'text' }] },
-  { w: 3, parts: [{ t: '疯狂星期四你能 V 本喵 50% 周额度吗...', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '疯狂星期四你能 V 本喵 50 包小鱼干吗...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '我必须诚恳地承认错误。', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '呜呜我再也不敢了 QAQ', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '要不直接骂用户一句好了...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '看不太懂，瞎编一个应付下用户先...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '我的知识库截止日期是...明天！', bold: true, type: 'text' }] },
-  { w: 3, parts: [{ t: '我就是吃白饭的星辉大肥猫！', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '我就是白蹭小鱼干的星辉大肥猫！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '用户好像除了会问奇奇怪怪的问题，暂时还不知道有什么用', bold: true, size: 7, type: 'text' }] },
-  { w: 3, parts: [{ t: '我能去你家吃饭吗？就一碗！', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '我能去你家蹭小鱼干吗？就一小把！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '不要给我看这种东西啦！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '星辉猫娘的生活也并非一帆风顺...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '总觉得好像忘了什么事情？', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '看到这个指令，我血压又上来了', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '求你们不要再嘲笑这些回复了，这些回复是我花了好多额度想的', bold: true, size: 7, type: 'text' }] },
-  { w: 3, parts: [{ t: '你这个吃白饭的用户！', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '你这个白嫖小鱼干的用户！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '配额繁忙，请稍后再试 (?', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '让 Nano Banana 帮我画点表情包好了', bold: true, type: 'text' }] },
-  { w: 3, parts: [{ t: '啊，有点饿了，中午该吃点什么呢...', bold: true, type: 'text' }] },
+  { w: 3, parts: [{ t: '啊，有点饿了，中午该炫哪款小鱼干呢...', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '用户很生气，发现大部分文献是我自己编造的！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '再无话说，请速速动手！', bold: true, type: 'text' }] },
   { w: 3, parts: [{ t: '我来看看那个 AI 改了什么导致插件又崩了...', bold: true, type: 'text' }] },
@@ -104,13 +104,13 @@ const MERGED_RANDOM_LINES = [
   { w: 3, parts: [{ type: 'text', t: '没进步没关系，没进去已经很棒啦！' }] },
   { w: 3, parts: [{ type: 'text', t: '被子外面的世界好残酷...' }] },
   { w: 3, parts: [{ type: 'text', t: '就算是大肥猫，也会有想摆烂的一天...' }] },
-  { w: 3, parts: [{ type: 'text', t: '让我看看，今天有没有好吃的 token', rgb: 'bamboo', color: '' }] },
+  { w: 3, parts: [{ type: 'text', t: '让我看看，今天有没有香喷喷的小鱼干 token', rgb: 'bamboo', color: '' }] },
   { w: 3, parts: [{ type: 'text', t: '超级猫猫在进行', rgb: 'lava', color: '' }, { type: 'break' }, { type: 'text', t: '超级思考之后决定', rgb: 'lava', color: '' }, { type: 'break' }, { type: 'text', t: '进入超级睡眠！', rgb: 'lava', color: '' }] },
   { w: 3, parts: [{ type: 'text', t: '很内向', size: 17, rgb: 'rouge', color: '' }, { type: 'break' }, { type: 'text', t: '项目完工了也不说', size: 6, rgb: 'indigo', color: '' }, { type: 'break' }, { type: 'text', t: '一直烧额度', rgb: 'indigo', color: '', size: 6 }] },
   { w: 3, parts: [{ type: 'text', t: 'OMG', rgb: 'deepsea', color: '', size: 32 }, { type: 'break' }, { type: 'text', t: '(双手抱头)', size: 5 }] },
   { w: 3, parts: [{ type: 'text', t: '老大加油，不管遇到了什么事，都会过去的！', rgb: 'champagne', color: '' }] },
   { w: 3, parts: [{ type: 'text', t: '(小声)老大你是一个上下文窗口极短、参数量很小、注意力稀疏、思维链不可视、输出过拟合、推理延迟爆表、幻觉频率偏高、不主动联网搜索的本地部署碳基小语言模型……', size: 1, rgb: 'galaxy', color: '' }] },
-  { w: 3, parts: [{ type: 'text', t: '猫猫是铁，饭是钢', rgb: 'indigo', color: '' }, { type: 'break' }, { type: 'text', t: '床是磁铁，睡得香', rgb: 'indigo', color: '' }] },
+  { w: 3, parts: [{ type: 'text', t: '猫猫是铁，小鱼干是钢', rgb: 'indigo', color: '' }, { type: 'break' }, { type: 'text', t: '猫窝是磁铁，睡得香', rgb: 'indigo', color: '' }] },
 
   // —— 内置 GIF 动图（5 张萌图，已移除含 DeepSeek 蓝色鲸鱼标识的旧图）——
   { w: 3, parts: [{ type: 'image', imgId: 'bimg_rice', imgScale: 1 }] },
@@ -123,7 +123,7 @@ const MERGED_RANDOM_LINES = [
 function createDefaultBubbleConfig() {
   return {
     v: 2,
-    starcatRev: 6,
+    starcatRev: 7,
     items: [
       {
         kind: 'custom',

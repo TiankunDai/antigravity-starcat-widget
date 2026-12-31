@@ -84,7 +84,7 @@ Antigravity Sidecar Server (sidecars/starcat-widget/server.cjs)
 - **资产清单**：
   - `assets/starcat-idle.png`（待机，平静呆萌表情）
   - `assets/starcat-bubble.png`（说话/冒泡，张开小口带小虎牙）
-  - `assets/starcat-eat.png`（AI 思考中，嚼大米鼓腮 `з` + 几粒米饭/星屑）
+  - `assets/starcat-eat.png`（AI 思考中，啃小鱼干鼓腮 `з` + 小鱼干/星屑）
   - `assets/starcat-xd.png`（戳一戳/按压，开心挤眼 `> <` + 脸红）
   - `assets/starcat-grin.png`（回合完成/彩蛋，灿烂呲牙笑 + 星星高光）
   - `assets/starcat-wait.png`（审查/权限待确认，鼓嘴 `> <` 警觉表情 + 小星光感叹号）

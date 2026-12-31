@@ -18,7 +18,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-const VERSION = '1.1.2';
+const VERSION = '1.1.3';
 const BIND_HOST = '127.0.0.1';
 const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -339,9 +339,26 @@ function createRuntimeStore(opts = {}) {
 
   /* ============================== bubble.json ============================== */
 
+  const LEGACY_RICE_TEXT_MAP = {
+    '吃饱大米就继续干活喵！': '吃饱小鱼干就继续干活喵！',
+    '没吃饱喵': '小鱼干没吃够喵',
+    '我...我...我也要挣周额度吗？': '我...我...我也要挣小鱼干吗？',
+    '我去吃饭啦！测完叫我': '我去啃小鱼干啦！测完叫我',
+    '我不是吃白饭的星辉大肥猫...': '我不是白蹭小鱼干的星辉大肥猫...',
+    '疯狂星期四你能 V 本喵 50% 周额度吗...': '疯狂星期四你能 V 本喵 50 包小鱼干吗...',
+    '我就是吃白饭的星辉大肥猫！': '我就是白蹭小鱼干的星辉大肥猫！',
+    '我能去你家吃饭吗？就一碗！': '我能去你家蹭小鱼干吗？就一小把！',
+    '你这个吃白饭的用户！': '你这个白嫖小鱼干的用户！',
+    '啊，有点饿了，中午该吃点什么呢...': '啊，有点饿了，中午该炫哪款小鱼干呢...',
+    '让我看看，今天有没有好吃的 token': '让我看看，今天有没有香喷喷的小鱼干 token',
+    '猫猫是铁，饭是钢': '猫猫是铁，小鱼干是钢',
+    '床是磁铁，睡得香': '猫窝是磁铁，睡得香'
+  };
+
   function migrateBubbleConfig(saved) {
     let dirty = false;
-    if ((Number(saved.starcatRev) || 0) < 6) {
+    const rev = Number(saved.starcatRev) || 0;
+    if (rev < 7) {
       if (!saved.userEdited) {
         return { cfg: createDefaultBubbleConfig(), dirty: true };
       }
@@ -349,17 +366,17 @@ function createRuntimeStore(opts = {}) {
         if (!item || !Array.isArray(item.modules)) continue;
         for (const m of item.modules) {
           if (!m || typeof m !== 'object') continue;
-          if (m.type === 'balance' && m.view !== 'text' && (m.tpl === '周额度 {weekly_pct}%' || m.tpl === '周剩余 {weekly_pct}%' || m.tpl === '✦ 周额度')) {
+          if (rev < 6 && m.type === 'balance' && m.view !== 'text' && (m.tpl === '周额度 {weekly_pct}%' || m.tpl === '周剩余 {weekly_pct}%' || m.tpl === '✦ 周额度')) {
             m.tpl = '周额度';
             m.size = 8;
             dirty = true;
           }
-          if (m.type === 'today' && m.view !== 'text' && (m.tpl === '5h {five_h_pct}% · {five_h_reset}' || m.tpl === '5h {five_h_pct}% · 本轮周{turn_weekly}')) {
+          if (rev < 6 && m.type === 'today' && m.view !== 'text' && (m.tpl === '5h {five_h_pct}% · {five_h_reset}' || m.tpl === '5h {five_h_pct}% · 本轮周{turn_weekly}')) {
             m.tpl = '5h 额度';
             m.size = 7;
             dirty = true;
           }
-          // P1-3: Strip only the removed bimg_sdqsz image part; preserve mixed lines that still hold user text/images
+          // Strip only bimg_sdqsz image part (rev < 6) & upgrade built-in rice phrases to 小鱼干 in-place (rev < 7)
           if (m.type === 'random' && Array.isArray(m.lines)) {
             const nextLines = [];
             for (const ln of m.lines) {
@@ -367,23 +384,28 @@ function createRuntimeStore(opts = {}) {
                 nextLines.push(ln);
                 continue;
               }
-              const hadRemoved = ln.parts.some((p) => p && p.imgId === 'bimg_sdqsz');
-              if (!hadRemoved) {
-                nextLines.push(ln);
-                continue;
+              let parts = ln.parts;
+              if (rev < 6 && parts.some((p) => p && p.imgId === 'bimg_sdqsz')) {
+                dirty = true;
+                parts = parts.filter((p) => !(p && p.imgId === 'bimg_sdqsz'));
               }
-              dirty = true;
-              const filteredParts = ln.parts.filter((p) => !(p && p.imgId === 'bimg_sdqsz'));
-              const hasVisibleContent = filteredParts.some((p) => p && p.type !== 'break' && (p.type !== 'text' || String(p.t || '').length > 0));
+              parts = parts.map((p) => {
+                if (p && p.type === 'text' && typeof p.t === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_RICE_TEXT_MAP, p.t)) {
+                  dirty = true;
+                  return { ...p, t: LEGACY_RICE_TEXT_MAP[p.t] };
+                }
+                return p;
+              });
+              const hasVisibleContent = parts.some((p) => p && p.type !== 'break' && (p.type !== 'text' || String(p.t || '').length > 0));
               if (hasVisibleContent) {
-                nextLines.push({ ...ln, parts: filteredParts });
+                nextLines.push(parts === ln.parts ? ln : { ...ln, parts });
               }
             }
             m.lines = nextLines;
           }
         }
       }
-      saved.starcatRev = 6;
+      saved.starcatRev = 7;
       dirty = true;
     }
     return { cfg: saved, dirty };
@@ -412,7 +434,7 @@ function createRuntimeStore(opts = {}) {
     const cur = readBubble();
     const next = deepMerge(cur, payload);
     next.v = 2;
-    next.starcatRev = 6;
+    next.starcatRev = 7;
     next.userEdited = true;
     if (Array.isArray(payload.items)) next.items = payload.items;
     else if (!Array.isArray(next.items)) next.items = cur.items;

@@ -11224,7 +11224,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 4,
             "parts": [
               {
-                "t": "吃饱大米就继续干活喵！",
+                "t": "吃饱小鱼干就继续干活喵！",
                 "bold": true,
                 "size": 12,
                 "type": "text"
@@ -11270,7 +11270,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "没吃饱喵",
+                "t": "小鱼干没吃够喵",
                 "bold": true,
                 "size": 15,
                 "type": "text"
@@ -11302,7 +11302,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我...我...我也要挣周额度吗？",
+                "t": "我...我...我也要挣小鱼干吗？",
                 "bold": true,
                 "type": "text"
               }
@@ -11312,7 +11312,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我去吃饭啦！测完叫我",
+                "t": "我去啃小鱼干啦！测完叫我",
                 "bold": true,
                 "type": "text"
               }
@@ -11386,7 +11386,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我不是吃白饭的星辉大肥猫...",
+                "t": "我不是白蹭小鱼干的星辉大肥猫...",
                 "bold": true,
                 "type": "text"
               }
@@ -11407,7 +11407,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "疯狂星期四你能 V 本喵 50% 周额度吗...",
+                "t": "疯狂星期四你能 V 本喵 50 包小鱼干吗...",
                 "bold": true,
                 "type": "text"
               }
@@ -11467,7 +11467,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我就是吃白饭的星辉大肥猫！",
+                "t": "我就是白蹭小鱼干的星辉大肥猫！",
                 "bold": true,
                 "type": "text"
               }
@@ -11488,7 +11488,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我能去你家吃饭吗？就一碗！",
+                "t": "我能去你家蹭小鱼干吗？就一小把！",
                 "bold": true,
                 "type": "text"
               }
@@ -11549,7 +11549,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "你这个吃白饭的用户！",
+                "t": "你这个白嫖小鱼干的用户！",
                 "bold": true,
                 "type": "text"
               }
@@ -11579,7 +11579,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "啊，有点饿了，中午该吃点什么呢...",
+                "t": "啊，有点饿了，中午该炫哪款小鱼干呢...",
                 "bold": true,
                 "type": "text"
               }
@@ -11961,7 +11961,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "parts": [
               {
                 "type": "text",
-                "t": "让我看看，今天有没有好吃的 token",
+                "t": "让我看看，今天有没有香喷喷的小鱼干 token",
                 "rgb": "bamboo",
                 "color": ""
               }
@@ -12076,7 +12076,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "parts": [
               {
                 "type": "text",
-                "t": "猫猫是铁，饭是钢",
+                "t": "猫猫是铁，小鱼干是钢",
                 "rgb": "indigo",
                 "color": ""
               },
@@ -12085,7 +12085,7 @@ var BUBBLE_DEFAULT_ITEMS = [
               },
               {
                 "type": "text",
-                "t": "床是磁铁，睡得香",
+                "t": "猫窝是磁铁，睡得香",
                 "rgb": "indigo",
                 "color": ""
               }
@@ -17865,10 +17865,10 @@ var BUBBLE_STYLE_CLASS = { A: 'dshwv-label', B: 'dshwv-amount', P: 'dshwv-period
 function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)] }
 function singleCenter(style, text, color, wrap) { return [null, { t: text, s: style, c: color || '', w: !!wrap }, null] }
 var RANDOM_GROUPS = [
-  { w: 7, lines: function () { return singleCenter('B', pickOne(['好模型... ↓', '好女孩...↓'])) } },
-  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先赶走吧~', '我...我...我也要挣钱吗？', '我去吃饭啦，测完叫我', '压力一只蓝色大肥鱼？！', 'DeepSleep...', '坏了...用户彻底怒了！']), '', true) } },
+  { w: 7, lines: function () { return singleCenter('B', pickOne(['好模型... ↓', '好猫猫... ♥', '好女孩...↓'])) } },
+  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先养着吧~', '我...我...我也要挣小鱼干吗？', '我去啃小鱼干啦！测完叫我', '压力一只星辉大肥猫？！', '反重力失重中...', '坏了...用户彻底怒了！']), '', true) } },
   { w: 10, lines: function () { return { gif: true } } },
-  { w: 3, lines: function () { return singleCenter('A', pickOne(['你目录里的dsh是什么...大烧货吗...?', '恭喜你实现token自由！token全跑了！', '真当我是便宜货啊...']), '', true) } },
+  { w: 3, lines: function () { return singleCenter('A', pickOne(['你目录里的 .gemini 是什么...小秘密吗...?', '恭喜你实现 token 自由！周额度全跑了！', '真当本喵是免费劳动力啊...']), '', true) } },
   { w: 1, lines: function () { return singleCenter('B', '哦鲸鲸... ') } },
 ]
 function pickRandomLines() {

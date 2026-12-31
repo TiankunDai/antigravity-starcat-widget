@@ -15,7 +15,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
 const BIND_HOST = '127.0.0.1';
 
 function resolvePackageRoot() {
@@ -232,7 +232,15 @@ function saveSize(patch) {
 
 function readBubble() {
   const saved = readJson(BUBBLE_FILE, null);
-  if (saved && Array.isArray(saved.items) && saved.items.length > 0) return saved;
+  if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+    // Auto-upgrade unmodified v1.0.0/v1.0.1 default bubble to v2 bar-style weekly quota + purple pool
+    if (!saved.starcatRev && !saved.userEdited) {
+      const upgraded = createDefaultBubbleConfig();
+      try { writeJsonAtomic(BUBBLE_FILE, upgraded); } catch {}
+      return upgraded;
+    }
+    return saved;
+  }
   return createDefaultBubbleConfig();
 }
 
@@ -247,6 +255,8 @@ function saveBubble(body) {
   const cur = readBubble();
   const next = deepMerge(cur, payload);
   next.v = 2;
+  next.starcatRev = 2;
+  next.userEdited = true;
   if (Array.isArray(payload.items)) next.items = payload.items;
   else if (!Array.isArray(next.items)) next.items = cur.items;
   if (Array.isArray(payload.lib)) next.lib = payload.lib;

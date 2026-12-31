@@ -122,6 +122,22 @@ test('setup.cjs stripStarcatMarkers cleanly strips injected block idempotently',
   assert.equal(stripStarcatMarkers(orig), orig);
 });
 
+test('v1.0.2 removes ledger UI, uses bar quota + purple random text + fast 55ms expressions + cleans DSH copy', () => {
+  const ww = fs.readFileSync(path.join(ROOT, 'assets', 'whale-widget.js'), 'utf8');
+  assert.ok(ww.includes("usageNavRow.style.display = 'none'"), '小鲸鱼记账 menu row must be hidden');
+  assert.ok(ww.includes('function starcatBuildQuotaBar('), 'Bar quota meter must be present');
+  assert.ok(ww.includes("row.style.color = '#6247b8'"), 'Random pool text must default to StarCat purple');
+  assert.ok(ww.includes('var COMBO_EXPR_XFADE_MS = 55'), 'Expression transition must be fast 55ms');
+  assert.ok(ww.includes('__starcatPreloadedFrames'), '6 frames must be preloaded on boot');
+  assert.ok(ww.includes('哦鲸鲸...'), 'Classic 哦鲸鲸... quote must be preserved');
+
+  const deskMod = fs.readFileSync(path.join(ROOT, 'assets', 'mods', 'desktop-mode', 'index.js'), 'utf8');
+  assert.equal(deskMod.includes('重启 DSH'), false, 'desktop-mode must not mention DSH');
+  const deskMain = fs.readFileSync(path.join(ROOT, 'lib', 'desktop', 'main.cjs'), 'utf8');
+  assert.equal(deskMain.includes('回到 DSH'), false, 'desktop main.cjs must not mention DSH');
+  assert.equal(deskMain.includes('小鲸鱼余额挂件'), false, 'desktop main.cjs tray must not say 小鲸鱼余额挂件');
+});
+
 test('sidecar server supports full GET/PUT/POST lifecycle for size, usage-settings, bubble, roles, audio, wait, last-turn', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starcat-test-'));
   process.env.STARCAT_PLUGIN_DIR = tmpDir;

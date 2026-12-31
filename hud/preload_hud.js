@@ -320,8 +320,34 @@
         } catch {}
       }
 
-      setInterval(syncSidePaneAndState, 1600);
-      setTimeout(syncSidePaneAndState, 800);
+      function syncDomExprFast() {
+        try {
+          const domWait = detectDomWaitingPrompt();
+          const domThink = detectDomThinking();
+          const next = domWait.waiting ? 'wait' : (domThink ? 'eat' : null);
+          if (next && next !== currentLiveExpr) {
+            currentLiveExpr = next;
+            if (typeof window.__starcatSetLiveExpr === 'function') {
+              window.__starcatSetLiveExpr(next);
+            }
+          }
+        } catch {}
+      }
+
+      let domMutTimer = null;
+      try {
+        const mo = new MutationObserver(() => {
+          if (domMutTimer) return;
+          domMutTimer = setTimeout(() => {
+            domMutTimer = null;
+            syncDomExprFast();
+          }, 90);
+        });
+        mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'disabled', 'class'] });
+      } catch {}
+
+      setInterval(syncSidePaneAndState, 600);
+      setTimeout(syncSidePaneAndState, 250);
     }
 
     if (document.readyState === 'loading') {

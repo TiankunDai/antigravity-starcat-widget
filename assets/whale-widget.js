@@ -472,7 +472,7 @@ function dshwvAudioWarn(url, err) {
   dshwvAudioLastErr = { url: String(url || ''), error: msg, at: new Date().toISOString() }
   if (dshwvAudioWarned[url]) return
   dshwvAudioWarned[url] = 1
-  try { console.warn('[小鲸鱼] 音频加载/解码失败：' + url + ' → ' + msg) } catch (e) {}
+  try { console.warn('[星辉猫娘] 音频加载/解码失败：' + url + ' → ' + msg) } catch (e) {}
 }
 function nowMs() { try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now() } catch (err) { return Date.now() } }
 function dshwvAudioBuffer(url) {
@@ -786,9 +786,9 @@ var FRAME_CLASSIC_SMALL = [
 var FRAME_PRESETS = ['classic', 'roundrect', 'zigzag', 'custom']
 // 历史那段写死的 SVG（逐字符拼装）：既是 P0 的比对基准，也是渲染器的**最终兜底**
 var FRAME_CLASSIC_MARKUP = '<svg viewBox="0 0 1026 700" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' +
-  '<path class="dshwv-bshape" fill="#FFFFFF" stroke="#203170" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" d="' + FRAME_CLASSIC_BIG_D + '"/>' +
-  '<ellipse class="dshwv-b1" cx="352" cy="561" rx="37.5" ry="26" fill="#FFFFFF" stroke="#203170" stroke-width="18"/>' +
-  '<ellipse class="dshwv-b2" cx="442" cy="646" rx="24.5" ry="18" fill="#FFFFFF" stroke="#203170" stroke-width="18"/>' +
+  '<path class="dshwv-bshape" fill="#FFFFFF" stroke="#5b46b2" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" d="' + FRAME_CLASSIC_BIG_D + '"/>' +
+  '<ellipse class="dshwv-b1" cx="352" cy="561" rx="37.5" ry="26" fill="#FFFFFF" stroke="#5b46b2" stroke-width="18"/>' +
+  '<ellipse class="dshwv-b2" cx="442" cy="646" rx="24.5" ry="18" fill="#FFFFFF" stroke="#5b46b2" stroke-width="18"/>' +
   '</svg>'
 // ===== v823（P2）：另外两个内置预设的几何 + 槽位几何工具 =====
 // ⚠️ 这一段是**只新增**：上面 classic 那三行字符串一个字都没动（P0 的逐字符一致是硬约束）。
@@ -979,7 +979,7 @@ var css = [
   '.dshwv-root{position:fixed;right:0;bottom:0;--dshw-scale:1;--dshw-base:clamp(122px,calc(min(250px,min(100vw,100vh) * 0.28) * var(--dshw-scale)),625px);--dshw-u:calc(var(--dshw-base) / 1026);--dshw-cwr:0.5945;--dshw-chr:0.5945;--dshw-bx:-416;--dshw-by:-416;width:calc(var(--dshw-base) * var(--dshw-cwr));height:calc(var(--dshw-base) * var(--dshw-chr));pointer-events:none;user-select:none;-webkit-user-select:none;z-index:9999;font-family:inherit}',
   // v634 移动端:去掉浏览器「点击高亮」方块——它画在可点元素的矩形包围盒上,
   // 泡泡的内联 SVG 形状尤其明显;同时禁掉 iOS 长按系统菜单/放大镜。
-  // 只作用于挂件自身的 dshwv- 元素(该属性可继承,后代一并覆盖),不影响 DSH 页面自身的高亮。
+  // 只作用于挂件自身的 dshwv- 元素(该属性可继承,后代一并覆盖),不影响 Antigravity 页面自身的高亮。
   'html [class*="dshwv-"],html [class*="dshwv-"] *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}',
 // v0.17：翻转不再镜像整个根盒；改为分别镜像角色图与泡泡（.dshwv-text 与 .dshwv-gif 原有的反向 scaleX 补偿规则继续生效）。
 // v0.18（真机反馈）：翻面时泡泡与角色的【相对位置】也要换方向 —— 否则只有泡泡框自己翻转、位置还留在角色左侧。
@@ -1140,31 +1140,31 @@ var css = [
   '.dshwv-root.dshwv-left>.dshwv-menu-btn{left:var(--dshw-menu-inset,4px);right:auto}',
   '.dshwv-menu-btn.dshwv-menu-btn-visible:not(.dshwv-menu-btn-hidden){opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}',
   '.dshwv-menu-btn span{display:block;width:14px;height:2px;background:#fff;border-radius:1px}',
-  '.dshwv-menu-btn:hover{background:#203170}',
+  '.dshwv-menu-btn:hover{background:#5b46b2}',
   '.dshwv-menu-btn-hidden{visibility:hidden;pointer-events:none}',
   '.dshwv-menu{position:fixed;min-width:196px;max-width:min(340px,calc(100vw - 24px));box-sizing:border-box;background:rgba(255,255,255,.92);border:1px solid rgba(32,49,112,.35);border-radius:10px;padding:10px 12px 0;opacity:0;transform:scale(.96) translateY(10px);transform-origin:top right;transition:opacity .22s ease,transform .22s cubic-bezier(.34,1.3,.6,1);pointer-events:none;z-index:10000;box-shadow:0 6px 18px rgba(0,0,0,.18);color-scheme:light}',
   '.dshwv-menu.dshwv-menu-open{opacity:1;transform:scale(1) translateY(0);pointer-events:auto}',
   // v0.13（用户要求）：主菜单 = 像 bongo 一样的「独立窗口」——顶部标题栏可拖动；整块菜单夹在视口内（不会顶出 DSH）
   '.dshwv-menuhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 6px;padding:2px 0 6px;border-bottom:1px solid rgba(32,49,112,.16);cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}',
-  '.dshwv-menuhead-title{font-size:12px;font-weight:600;color:#203170;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}',
-  '.dshwv-menuhead-close{flex:0 0 auto;width:20px;height:20px;border:none;border-radius:5px;background:transparent;color:#203170;font-size:16px;line-height:18px;cursor:pointer;padding:0}',
+  '.dshwv-menuhead-title{font-size:12px;font-weight:600;color:#5b46b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}',
+  '.dshwv-menuhead-close{flex:0 0 auto;width:20px;height:20px;border:none;border-radius:5px;background:transparent;color:#5b46b2;font-size:16px;line-height:18px;cursor:pointer;padding:0}',
   '.dshwv-menuhead-close:hover{background:rgba(32,49,112,.12)}',
-  '.dshwv-menuhome{border:0;border-radius:5px;background:#20317010;color:#203170;cursor:pointer;white-space:nowrap;font-size:12px;line-height:20px;font-weight:600;padding:1px 7px}',
-  '.dshwv-menuhome:hover{background:#203170;color:white}',
+  '.dshwv-menuhome{border:0;border-radius:5px;background:#5b46b210;color:#5b46b2;cursor:pointer;white-space:nowrap;font-size:12px;line-height:20px;font-weight:600;padding:1px 7px}',
+  '.dshwv-menuhome:hover{background:#5b46b2;color:white}',
   '.dshwv-menu.dshwv-desktop-menu{width:260px}',
   '.dshwv-desktop-q .dshwv-menu-row{min-height:0;margin:5px 0 0}',
   '.dshwv-desktop-q .dshwv-comboqvalue{min-width:18px}',
   '.dshwv-desktop-q .dshwv-comboqlevel[aria-hidden=true]{margin-top:0}',
   '.dshwv-desktop-q .dshwv-custbtn{width:100%;min-width:78px}',
   '.dshwv-menu.dshwv-menu-dragging{transition:none}',
-  '.dshwv-menu-row{display:flex;align-items:center;gap:8px;margin:5px 0;color:#203170;font-size:12px;white-space:nowrap}',
-  '.dshwv-range{flex:1;min-width:0;accent-color:#203170}',
-  '.dshwv-number{width:44px;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box}',
+  '.dshwv-menu-row{display:flex;align-items:center;gap:8px;margin:5px 0;color:#5b46b2;font-size:12px;white-space:nowrap}',
+  '.dshwv-range{flex:1;min-width:0;accent-color:#5b46b2}',
+  '.dshwv-number{width:44px;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box}',
   '.dshwv-number:disabled{opacity:.4;background:rgba(32,49,112,.06);cursor:not-allowed}',
   '.dshwv-sound:disabled{opacity:.45;cursor:not-allowed}',
-  '.dshwv-sound{flex:1;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:3px 0;cursor:pointer}',
+  '.dshwv-sound{flex:1;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:3px 0;cursor:pointer}',
   '.dshwv-sound:hover{background:rgba(32,49,112,.16)}',
-  '.dshwv-check{width:16px;height:16px;accent-color:#203170;cursor:pointer;flex:0 0 auto}',
+  '.dshwv-check{width:16px;height:16px;accent-color:#5b46b2;cursor:pointer;flex:0 0 auto}',
   '.dshwv-menu-sep{height:1px;background:rgba(32,49,112,.25);margin:6px 0}',
   // v790（用户要求）：菜单底部版本小字 —— 在"最下方按钮 ↔ 菜单底边"这段空隙里**居中**（用户第三次微调）。
   //   ⚠️ 高度守恒：这段空隙原本就是 15px（按钮 margin-bottom 5 + 菜单 padding-bottom 10）。
@@ -1175,12 +1175,12 @@ var css = [
   //   而为了让版号可点把它显式设成 `auto` ⇒ **菜单看不见时这一行仍在抢点击**：
   //   泡泡（尤其带底色/峰谷那种块）只要盖到它的屏幕位置，点击就被它吃掉 ⇒ 泡泡不翻页、反而打开版号面板。
   //   现在：默认 `none`（跟随祖先），**只有菜单真的打开时**才可点。
-  '.dshwv-ver{height:15px;line-height:15px;font-size:9px;text-align:center;color:#203170;opacity:.5;pointer-events:none;user-select:none;overflow:hidden;white-space:nowrap;margin:0}',
+  '.dshwv-ver{height:15px;line-height:15px;font-size:9px;text-align:center;color:#5b46b2;opacity:.5;pointer-events:none;user-select:none;overflow:hidden;white-space:nowrap;margin:0}',
   '.dshwv-menu.dshwv-menu-open .dshwv-ver{pointer-events:auto;cursor:pointer}',
   '.dshwv-menu.dshwv-menu-open .dshwv-ver:hover{opacity:.85;text-decoration:underline}',
-  // v793（用户要求）：点版号弹出的「关于 / 自检」子视图 —— 与「小鲸鱼记账」同款（占满按钮上方区域、内部滚动）
+  // v793（用户要求）：点版号弹出的「关于 / 自检」子视图 —— 与「星辉猫娘记账」同款（占满按钮上方区域、内部滚动）
   // v795：整体重排（更紧凑）并补上滚动手感/滚动条，观感向记账子菜单看齐
-  '.dshwv-about{display:none;height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:0 4px 10px 2px;color:#203170;font-size:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(32,49,112,.3) transparent}',
+  '.dshwv-about{display:none;height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:0 4px 10px 2px;color:#5b46b2;font-size:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(32,49,112,.3) transparent}',
   '.dshwv-about::-webkit-scrollbar{width:6px}',
   '.dshwv-about::-webkit-scrollbar-track{background:transparent}',
   '.dshwv-about::-webkit-scrollbar-thumb{background:rgba(32,49,112,.28);border-radius:3px}',
@@ -1203,7 +1203,7 @@ var css = [
   '.dshwv-about-sec:hover .dshwv-about-sect{opacity:1;letter-spacing:.25px}',
   '.dshwv-about-secacts{display:flex;align-items:center;gap:4px;flex:0 0 auto}',
   // v798：节标题的复制按钮再小一点；v801：默认**隐藏**（opacity 0），鼠标到标题行才显示
-  '.dshwv-about-iconbtn{border:1px solid rgba(32,49,112,.28);border-radius:5px;background:rgba(32,49,112,.05);color:#203170;font-size:10px;font-weight:500;padding:0 3px;line-height:14px;cursor:pointer;opacity:0;transition:opacity .15s ease,background .15s ease}',
+  '.dshwv-about-iconbtn{border:1px solid rgba(32,49,112,.28);border-radius:5px;background:rgba(32,49,112,.05);color:#5b46b2;font-size:10px;font-weight:500;padding:0 3px;line-height:14px;cursor:pointer;opacity:0;transition:opacity .15s ease,background .15s ease}',
   '.dshwv-about-iconbtn:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-about-sec:hover .dshwv-about-iconbtn{opacity:1}',
   '.dshwv-about-iconbtn-mark{border:0;background:transparent;font-size:11px;padding:0 1px}',
@@ -1212,11 +1212,11 @@ var css = [
   '.dshwv-about-actrow:hover{background:rgba(32,49,112,.07)}',
   '.dshwv-about-actrow:active{background:rgba(32,49,112,.13)}',
   // v799：顶行的刷新按钮 = 小圆形箭头图标（无边框、无文字）
-  '.dshwv-about-refresh{margin-left:0;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:#203170;opacity:.6;cursor:pointer;transition:opacity .15s ease,background .15s ease,transform .25s ease}',
+  '.dshwv-about-refresh{margin-left:0;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:#5b46b2;opacity:.6;cursor:pointer;transition:opacity .15s ease,background .15s ease,transform .25s ease}',
   '.dshwv-about-refresh:hover{opacity:1;background:rgba(32,49,112,.12)}',
   '.dshwv-about-refresh:active{transform:rotate(180deg)}',
   // v800：菜单内的复制提示浮条（贴在菜单可视区底部，菜单外不弹任何东西）
-  '.dshwv-about-flash{position:absolute;left:50%;bottom:9px;transform:translateX(-50%) translateY(6px);z-index:6;max-width:88%;box-sizing:border-box;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid rgba(32,49,112,.35);box-shadow:0 6px 16px rgba(15,25,60,.18);color:#203170;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}',
+  '.dshwv-about-flash{position:absolute;left:50%;bottom:9px;transform:translateX(-50%) translateY(6px);z-index:6;max-width:88%;box-sizing:border-box;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid rgba(32,49,112,.35);box-shadow:0 6px 16px rgba(15,25,60,.18);color:#5b46b2;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}',
   '.dshwv-about-flash-on{opacity:1;transform:translateX(-50%) translateY(0)}',
   '.dshwv-about-body{display:block}',
   '.dshwv-about-row{display:flex;gap:8px;justify-content:space-between;align-items:baseline;padding:2.5px 4px;min-width:0;border-radius:5px}',
@@ -1228,20 +1228,20 @@ var css = [
   '.dshwv-about-ok{color:#2fa24c;font-weight:600}',
   '.dshwv-about-bad{color:#e0433f;font-weight:600}',
   '.dshwv-about-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}',
-  '.dshwv-about-btn{border:1px solid rgba(32,49,112,.35);border-radius:7px;background:rgba(32,49,112,.06);color:#203170;font-size:11.5px;padding:4px 6px;cursor:pointer;transition:background .12s ease}',
+  '.dshwv-about-btn{border:1px solid rgba(32,49,112,.35);border-radius:7px;background:rgba(32,49,112,.06);color:#5b46b2;font-size:11.5px;padding:4px 6px;cursor:pointer;transition:background .12s ease}',
   '.dshwv-about-btn:hover{background:rgba(32,49,112,.14)}',
   '.dshwv-about-btn-main{grid-column:1 / -1;font-weight:600;background:rgba(32,49,112,.12)}',
   '.dshwv-about-note{margin-top:7px;opacity:.62;font-size:10.5px;line-height:1.5}',
-  '.dshwv-volpct{width:44px;text-align:right;color:#203170;font-size:12px}',
+  '.dshwv-volpct{width:44px;text-align:right;color:#5b46b2;font-size:12px}',
   '.dshwv-rolebtn-wrap{position:relative;flex:1;min-width:0}',
-  '.dshwv-rolebtn{flex:1;min-width:0;display:flex;align-items:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:0 6px;cursor:pointer;overflow:hidden;height:24px}',
+  '.dshwv-rolebtn{flex:1;min-width:0;display:flex;align-items:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:0 6px;cursor:pointer;overflow:hidden;height:24px}',
   '.dshwv-rolebtn:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-btnlabel{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:normal}',
-  '.dshwv-roleimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#203170;color:#fff;font-size:12px;padding:3px 8px;cursor:pointer;flex:0 0 auto}',
+  '.dshwv-roleimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#5b46b2;color:#fff;font-size:12px;padding:3px 8px;cursor:pointer;flex:0 0 auto}',
   '.dshwv-roleimport:hover{background:#2f4488}',
   '.dshwv-rolelist{position:fixed;z-index:10001;box-sizing:border-box;background:rgba(255,255,255,.98);border:1px solid rgba(32,49,112,.35);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;max-height:240px;overflow-y:auto;display:none;color-scheme:light}',
   '.dshwv-rolelist.dshwv-rolelist-open{display:block}',
-  '.dshwv-roleitem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;color:#203170;font-size:12px;white-space:nowrap;min-width:0}',
+  '.dshwv-roleitem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;color:#5b46b2;font-size:12px;white-space:nowrap;min-width:0}',
   '.dshwv-roleitem:hover{background:rgba(32,49,112,.1)}',
   '.dshwv-roleitem.dshwv-roleitem-cur{background:rgba(32,49,112,.14)}',
   '.dshwv-rolethumb{width:22px;height:22px;border-radius:4px;object-fit:cover;flex:0 0 auto;background:#e8ecf7}',
@@ -1253,13 +1253,13 @@ var css = [
   '.dshwv-rolepin{width:22px;height:22px;border:none;background:none;cursor:pointer;font-size:13px;opacity:.45;padding:0;flex:0 0 auto}',
   '.dshwv-rolepin.on{opacity:1}',
   '.dshwv-roledel{width:22px;height:22px;border:none;background:none;cursor:pointer;font-size:13px;color:#c0392b;padding:0;flex:0 0 auto}',
-  '.dshwv-audiobtn{flex:1;min-width:0;display:flex;align-items:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:0 6px;cursor:pointer;overflow:hidden;height:24px}',
+  '.dshwv-audiobtn{flex:1;min-width:0;display:flex;align-items:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:0 6px;cursor:pointer;overflow:hidden;height:24px}',
   '.dshwv-audiobtn:hover{background:rgba(32,49,112,.16)}',
-  '.dshwv-audioimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#203170;color:#fff;font-size:12px;padding:3px 8px;cursor:pointer;flex:0 0 auto}',
+  '.dshwv-audioimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#5b46b2;color:#fff;font-size:12px;padding:3px 8px;cursor:pointer;flex:0 0 auto}',
   '.dshwv-audioimport:hover{background:#2f4488}',
   '.dshwv-audiolist{position:fixed;z-index:10001;box-sizing:border-box;background:rgba(255,255,255,.98);border:1px solid rgba(32,49,112,.35);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;max-height:240px;overflow-y:auto;display:none;color-scheme:light}',
   '.dshwv-audiolist.dshwv-audiolist-open{display:block}',
-  '.dshwv-audioitem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;color:#203170;font-size:12px;white-space:nowrap;min-width:0}',
+  '.dshwv-audioitem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;color:#5b46b2;font-size:12px;white-space:nowrap;min-width:0}',
   '.dshwv-audioitem:hover{background:rgba(32,49,112,.1)}',
   '.dshwv-audioitem.dshwv-audioitem-cur{background:rgba(32,49,112,.14)}',
   '.dshwv-audioname{flex:1;min-width:0;overflow:hidden}',
@@ -1270,43 +1270,43 @@ var css = [
   '.dshwv-audiodel{width:22px;height:22px;border:none;background:none;cursor:pointer;font-size:13px;color:#c0392b;padding:0;flex:0 0 auto}',
   '.dshwv-audiomask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20500;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-audiowin{background:#fff;border-radius:12px;padding:16px 18px;width:360px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}',
-  '.dshwv-audiotitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:12px}',
-  '.dshwv-audionameinput{width:50%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:6px 8px;font-size:13px;color:#203170;text-align:center;margin:0 auto 14px;display:block}',
-  '.dshwv-audiorow{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#203170;font-size:12px;white-space:nowrap}',
+  '.dshwv-audiotitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:12px}',
+  '.dshwv-audionameinput{width:50%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:6px 8px;font-size:13px;color:#5b46b2;text-align:center;margin:0 auto 14px;display:block}',
+  '.dshwv-audiorow{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#5b46b2;font-size:12px;white-space:nowrap}',
   '.dshwv-audioslotlabel{flex:0 0 auto;width:32px;text-align:left}',
-  '.dshwv-audioselect{flex:1;min-width:0;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 4px}',
-  '.dshwv-audiosmallimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:3px 10px;cursor:pointer;flex:0 0 auto}',
+  '.dshwv-audioselect{flex:1;min-width:0;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 4px}',
+  '.dshwv-audiosmallimport{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:3px 10px;cursor:pointer;flex:0 0 auto}',
   '.dshwv-audiosmallimport:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-slotwrap{position:relative;flex:1;min-width:0}',
-  '.dshwv-slotbtn{width:100%;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:5px 6px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.dshwv-slotbtn{width:100%;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:5px 6px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.dshwv-slotbtn:hover{background:rgba(32,49,112,.08)}',
   '.dshwv-slotlist{position:fixed;z-index:20600;box-sizing:border-box;background:rgba(255,255,255,.98);border:1px solid rgba(32,49,112,.35);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;max-height:200px;overflow-y:auto;display:none;color-scheme:light}',
   '.dshwv-audiocropcanvas{width:300px;height:120px;display:block;margin:0 auto 10px;background:#f3f5fb;border:1px solid rgba(32,49,112,.2);border-radius:8px;cursor:crosshair;touch-action:none}',
-  '.dshwv-audiotime{color:#203170;font-size:12px;margin:6px 0 10px}',
+  '.dshwv-audiotime{color:#5b46b2;font-size:12px;margin:6px 0 10px}',
   '.dshwv-audiosliderrow{display:flex;align-items:center;gap:8px;margin:2px 0}',
-  '.dshwv-audiosliderrow input[type=range]{flex:1;accent-color:#203170}',
-  '.dshwv-audiosliderrow input[type=number]{width:64px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box;text-align:right}',
+  '.dshwv-audiosliderrow input[type=range]{flex:1;accent-color:#5b46b2}',
+  '.dshwv-audiosliderrow input[type=number]{width:64px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box;text-align:right}',
   '.dshwv-audiosliderrow input[type=number]:disabled{opacity:.4}',
-  '.dshwv-zoomlabel{flex:0 0 auto;width:56px;color:#203170;font-size:12px;text-align:left}',
+  '.dshwv-zoomlabel{flex:0 0 auto;width:56px;color:#5b46b2;font-size:12px;text-align:left}',
   '.dshwv-dualrange{position:relative;flex:1;height:22px;min-width:0;cursor:pointer;touch-action:none}',
   '.dshwv-dualrange-track{position:absolute;left:4px;right:4px;top:50%;height:4px;transform:translateY(-50%);background:rgba(32,49,112,.15);border-radius:2px}',
   '.dshwv-dualrange-fill{position:absolute;top:50%;height:4px;transform:translateY(-50%);background:rgba(32,49,112,.45);border-radius:2px}',
-  '.dshwv-dualrange-thumb{position:absolute;top:50%;width:14px;height:14px;margin-left:-7px;margin-top:-7px;border-radius:50%;corner-shape:round;background:#203170;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);box-sizing:border-box}',
+  '.dshwv-dualrange-thumb{position:absolute;top:50%;width:14px;height:14px;margin-left:-7px;margin-top:-7px;border-radius:50%;corner-shape:round;background:#5b46b2;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);box-sizing:border-box}',
   '.dshwv-cropmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20000;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-cropwin{background:#fff;border-radius:12px;padding:16px 18px;width:320px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}',
-  '.dshwv-croptitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:12px}',
+  '.dshwv-croptitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:12px}',
 // v0.19：切换裁剪比例（画布尺寸/比例）时给裁剪框与画布加过渡（width/height .24s）
 // v0.20：固定 1:1 预览区（260×260）—— 裁剪框按比例在其中居中缩放；切比例时整个弹窗高度不变、按钮不跑位
 '.dshwv-cropstage{position:relative;width:260px;height:260px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}',
 // v0.21：切换比例时图片不参与拉伸 —— 画布不参与宽高过渡（按目标尺寸立即重绘），只有裁剪框（cropBox）做宽高过渡；
 //   画布在裁剪框内用 flex 居中（flex:0 0 auto 防被压缩），过渡期间由裁剪框 overflow:hidden 裁切（图片不被拉扁/拉长）
-'.dshwv-cropbox{position:relative;width:260px;height:260px;margin:0;border:1px dashed #203170;border-radius:8px;overflow:hidden;background:#f3f5fb;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;transition:width .24s ease,height .24s ease}',
+'.dshwv-cropbox{position:relative;width:260px;height:260px;margin:0;border:1px dashed #5b46b2;border-radius:8px;overflow:hidden;background:#f3f5fb;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;transition:width .24s ease,height .24s ease}',
 '.dshwv-cropbox canvas{display:block;flex:0 0 auto;position:relative;z-index:1}',
   '.dshwv-cropbg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:.45;pointer-events:none;z-index:0;display:none;user-select:none;-webkit-user-drag:none}',
-  '.dshwv-cropzoom{width:100%;accent-color:#203170}',
-  '.dshwv-cropname{width:170px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 8px;font-size:13px;color:#203170;text-align:center;margin:0 auto 12px;display:block}',
+  '.dshwv-cropzoom{width:100%;accent-color:#5b46b2}',
+  '.dshwv-cropname{width:170px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 8px;font-size:13px;color:#5b46b2;text-align:center;margin:0 auto 12px;display:block}',
   '.dshwv-cropctrl{display:flex;align-items:center;gap:8px;margin:0 0 10px}',
-  '.dshwv-croplabel{flex:0 0 auto;width:28px;color:#203170;font-size:12px;text-align:left}',
+  '.dshwv-croplabel{flex:0 0 auto;width:28px;color:#5b46b2;font-size:12px;text-align:left}',
 // v0.18：裁剪比例工具条（「自由」+ 原始/预设，带比例小图标；类似系统截图裁剪的比例条）
 // v0.20：展开/收起用最大高度+透明度过渡（默认收起，.dshwv-cropratios-open 才展开）
 '.dshwv-cropratios{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-height:0;opacity:0;overflow:hidden;margin:0;pointer-events:none;transition:max-height .24s ease,opacity .2s ease,margin .24s ease}',
@@ -1322,9 +1322,9 @@ var css = [
 // v0.20：比例按钮图标改用用户给的 SVG（橙色 #f79431：两枚 L 形角 + 中间小方块；由 createElementNS 生成）
 '.dshwv-cropico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px}',
 '.dshwv-cropico svg{display:block;width:18px;height:18px}',
-'.dshwv-cropratio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:34px;padding:4px 5px;border:1px solid rgba(32,49,112,.28);border-radius:7px;background:#fff;color:#203170;font-size:11px;line-height:1.1;cursor:pointer;box-sizing:border-box}',
+'.dshwv-cropratio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:34px;padding:4px 5px;border:1px solid rgba(32,49,112,.28);border-radius:7px;background:#fff;color:#5b46b2;font-size:11px;line-height:1.1;cursor:pointer;box-sizing:border-box}',
 '.dshwv-cropratio:hover{background:rgba(32,49,112,.06)}',
-'.dshwv-cropratio-on{background:rgba(32,49,112,.12);border-color:#203170;font-weight:600}',
+'.dshwv-cropratio-on{background:rgba(32,49,112,.12);border-color:#5b46b2;font-weight:600}',
 '.dshwv-cropratio:disabled{opacity:.4;cursor:default}',
 '.dshwv-cropricon{display:block;box-sizing:border-box;border:1.5px solid currentColor;border-radius:2px}',
 '.dshwv-cropricon-free{border-style:dashed;border-radius:3px}',
@@ -1350,35 +1350,35 @@ var css = [
 '.dshwv-crophandle[data-crop-corner="e"]:after{left:auto;right:0}',
 // v0.20b：自由提示改为固定舞台内的绝对定位浮层（显示/隐藏不影响弹窗高度，和固定 1:1 预览区配套）
 '.dshwv-crophint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:11px;line-height:14px;color:#e8eefc;text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none;z-index:4;display:none}',
-  '.dshwv-cropnum{width:52px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box;text-align:right}',
+  '.dshwv-cropnum{width:52px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box;text-align:right}',
 // v0.20：去掉 ↶ ↷ ⇋ ⇅ 四个按钮的轮廓线（无边框、透明底；hover 才淡底）
-'.dshwv-cropflip{width:26px;height:26px;flex:0 0 auto;border:none;border-radius:6px;background:transparent;color:#203170;font-size:15px;cursor:pointer;padding:0;line-height:1}',
+'.dshwv-cropflip{width:26px;height:26px;flex:0 0 auto;border:none;border-radius:6px;background:transparent;color:#5b46b2;font-size:15px;cursor:pointer;padding:0;line-height:1}',
 '.dshwv-cropflip:hover{background:rgba(32,49,112,.12)}',
-  '.dshwv-cropflip-on{background:#203170;color:#fff}',
+  '.dshwv-cropflip-on{background:#5b46b2;color:#fff}',
   '.dshwv-cropbtns{display:flex;gap:10px;justify-content:center}',
   '.dshwv-cropbtn{border:none;border-radius:6px;padding:6px 18px;font-size:13px;cursor:pointer}',
-  '.dshwv-cropbtn-ok{background:#203170;color:#fff}',
+  '.dshwv-cropbtn-ok{background:#5b46b2;color:#fff}',
   '.dshwv-cropbtn-ok:hover{background:#2f4488}',
-  '.dshwv-cropbtn-no{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-cropbtn-no{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-cropbtn-no:hover{background:rgba(32,49,112,.2)}',
   '.dshwv-gifmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20000;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-gifwin{background:#fff;border-radius:12px;padding:16px 18px;width:340px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}',
-  '.dshwv-giftitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:12px}',
-  '.dshwv-gifpreview{position:relative;width:280px;height:280px;margin:0 auto 10px;border:1px dashed #203170;border-radius:8px;overflow:hidden;background:#f3f5fb;display:flex;align-items:center;justify-content:center}',
+  '.dshwv-giftitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:12px}',
+  '.dshwv-gifpreview{position:relative;width:280px;height:280px;margin:0 auto 10px;border:1px dashed #5b46b2;border-radius:8px;overflow:hidden;background:#f3f5fb;display:flex;align-items:center;justify-content:center}',
   '.dshwv-gifpreviewimg{max-width:100%;max-height:100%;object-fit:contain;display:block}',
   '.dshwv-gifhint{color:#9fb0d9;font-size:12px;margin-bottom:12px}',
-  '.dshwv-gifname{width:170px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 8px;font-size:13px;color:#203170;text-align:center;margin:0 auto 12px;display:block}',
+  '.dshwv-gifname{width:170px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 8px;font-size:13px;color:#5b46b2;text-align:center;margin:0 auto 12px;display:block}',
   '.dshwv-confirmmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:21000;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-confirmwin{background:#fff;border-radius:12px;padding:16px 18px;width:280px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}',
-  '.dshwv-confirmtext{font-size:13px;color:#203170;margin-bottom:14px;line-height:1.5;word-break:break-all}',
+  '.dshwv-confirmtext{font-size:13px;color:#5b46b2;margin-bottom:14px;line-height:1.5;word-break:break-all}',
   '.dshwv-confirmbtns{display:flex;gap:10px;justify-content:center}',
   '.dshwv-snapmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:22000;display:flex;align-items:center;justify-content:center;color-scheme:light}',
-  '.dshwv-snapwin{background:#fff;border-radius:12px;padding:14px 16px;width:400px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;color:#203170;box-sizing:border-box}',
-  '.dshwv-snaptitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:10px}',
+  '.dshwv-snapwin{background:#fff;border-radius:12px;padding:14px 16px;width:400px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;color:#5b46b2;box-sizing:border-box}',
+  '.dshwv-snaptitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:10px}',
   '.dshwv-snapgrid{display:grid;grid-template-columns:72px 190px 72px;grid-template-rows:26px 190px 26px;gap:4px;margin:0 auto 8px;place-items:center;width:max-content;justify-content:center}',
   // v0.11：瀑布流（CSS 多栏）：所有吸附点自然流进两栏，栏间用 column-rule 作竖线（不再是固定左/右两列）
   '.dshwv-snapcands{column-count:2;column-gap:8px;column-rule:1px solid rgba(32,49,112,.12);margin:8px 0 10px;text-align:left}',
-  '.dshwv-snapitem{display:flex;align-items:center;gap:5px;min-width:0;box-sizing:border-box;background:rgba(32,49,112,.05);border-radius:6px;padding:5px 6px;color:#203170;font-size:12px;line-height:1.25;margin:0 0 6px;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}',
+  '.dshwv-snapitem{display:flex;align-items:center;gap:5px;min-width:0;box-sizing:border-box;background:rgba(32,49,112,.05);border-radius:6px;padding:5px 6px;color:#5b46b2;font-size:12px;line-height:1.25;margin:0 0 6px;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}',
   '.dshwv-snapitem .dshwv-snapitemlabel{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}',
   '.dshwv-snapitem .dshwv-check{width:15px;height:15px}',
   '.dshwv-snapitem .dshwv-snapnum{width:44px;padding:2px 3px;font-size:12px}',
@@ -1387,35 +1387,35 @@ var css = [
   '.dshwv-snappreview{position:relative;width:190px;height:190px;border:1px solid rgba(32,49,112,.5);border-radius:8px;background:#f6f8fd;overflow:hidden;touch-action:none}',
   '.dshwv-snapflip{position:absolute;top:0;bottom:0;left:0;background:rgba(32,49,112,.07);pointer-events:none}',
   '.dshwv-snapzone{position:absolute;pointer-events:none}',
-  '.dshwv-snapline{position:absolute;background:#203170;pointer-events:none}',
+  '.dshwv-snapline{position:absolute;background:#5b46b2;pointer-events:none}',
   '.dshwv-snapline-flip{background:#c0392b}',
-  '.dshwv-snaphandle{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;corner-shape:round;background:#203170;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:ew-resize;pointer-events:auto;z-index:3;box-sizing:border-box}',
+  '.dshwv-snaphandle{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;corner-shape:round;background:#5b46b2;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:ew-resize;pointer-events:auto;z-index:3;box-sizing:border-box}',
   '.dshwv-snaphandle-flip{background:#c0392b}',
   '.dshwv-snaphandle-h{cursor:ns-resize}',
-  '.dshwv-snapnum{width:58px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;text-align:right}',
+  '.dshwv-snapnum{width:58px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;text-align:right}',
   '.dshwv-snapnum:disabled{opacity:.45}',
   '.dshwv-snapunit{font-size:11px;color:#9fb0d9;flex:0 0 auto}',
-  '.dshwv-snapfliprow{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;margin:0 0 12px;color:#203170}',
+  '.dshwv-snapfliprow{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;margin:0 0 12px;color:#5b46b2}',
   '.dshwv-snapbtns{display:flex;gap:10px;justify-content:center}',
   '.dshwv-snapbtn{border:none;border-radius:6px;padding:6px 18px;font-size:13px;cursor:pointer}',
   // v652 图片/随机图片编辑窗里的「上传图片」行:水平居中 + 上下留白(原来直接贴在容器上,既没居中也没边距)
   '.dshwv-uproll{display:flex;justify-content:center;margin:10px 0}',
-  '.dshwv-snapbtn-ok{background:#203170;color:#fff}',
+  '.dshwv-snapbtn-ok{background:#5b46b2;color:#fff}',
   '.dshwv-snapbtn-ok:hover{background:#2f4488}',
-  '.dshwv-snapbtn-no{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-snapbtn-no{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-snapbtn-no:hover{background:rgba(32,49,112,.2)}',
   '.dshwv-snapoff{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(246,248,253,.88);color:#9fb0d9;font-size:13px;z-index:5;pointer-events:auto}',
   // v0.11：吸附点指示点（对齐 bongo 的 .dsnw-snap-dot：拖动时才出现；靠近变大变实；锁定/命中另有高亮）
   '.dshwv-snapdots{position:fixed;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:10000}',
   // v0.12：只有「靠近」（落在该项 px 范围内）的吸附点才渐显（opacity 0 → 1 + 由小变大）；远离的保持透明
-  '.dshwv-snapdot{position:fixed;left:0;top:0;width:8px;height:8px;border-radius:50%;corner-shape:round;transform:translate(-50%,-50%);background:#203170;box-shadow:0 0 0 3px rgba(32,49,112,.18);opacity:0;transition:width .14s ease,height .14s ease,opacity .16s ease,box-shadow .14s ease,background .14s ease}',
+  '.dshwv-snapdot{position:fixed;left:0;top:0;width:8px;height:8px;border-radius:50%;corner-shape:round;transform:translate(-50%,-50%);background:#5b46b2;box-shadow:0 0 0 3px rgba(32,49,112,.18);opacity:0;transition:width .14s ease,height .14s ease,opacity .16s ease,box-shadow .14s ease,background .14s ease}',
   '.dshwv-snapdot.is-near{width:14px;height:14px;opacity:1;box-shadow:0 0 0 5px rgba(32,49,112,.2)}',
   '.dshwv-snapdot.is-active{background:#4d6bfe;box-shadow:0 0 0 5px rgba(77,107,254,.28)}',
   '.dshwv-snapdot.is-locked{opacity:.25;box-shadow:none}',
   '.dshwv-bubmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20500;display:flex;align-items:center;justify-content:center;color-scheme:light}',
-  '.dshwv-bubcard{background:#fff;border-radius:12px;padding:14px 16px;width:440px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;color:#203170;box-sizing:border-box;max-height:88vh;overflow-y:auto;overflow-x:hidden}',
+  '.dshwv-bubcard{background:#fff;border-radius:12px;padding:14px 16px;width:440px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;color:#5b46b2;box-sizing:border-box;max-height:88vh;overflow-y:auto;overflow-x:hidden}',
   '.dshwv-editor-title{display:flex;align-items:center;justify-content:center;gap:6px}.dshwv-editor-title>.dshwv-askq{margin:0}',
-  '.dshwv-bubtitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:8px}',
+  '.dshwv-bubtitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:8px}',
   '.dshwv-bubsec{font-size:12px;color:#9fb0d9;margin:10px 0 6px;text-align:left;border-top:1px solid rgba(32,49,112,.12);padding-top:8px}',
   '.dshwv-bubsec-first{border-top:none;margin-top:2px;padding-top:0}',
   '.dshwv-bubrow{display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px;border:1px solid rgba(32,49,112,.16);border-radius:8px;background:#f8fafd}',
@@ -1423,20 +1423,20 @@ var css = [
   '.dshwv-bubrow.dshwv-row-dragging{position:relative;z-index:3;opacity:.92;box-shadow:0 8px 18px rgba(15,23,42,.28);transition:none}',
   // v639 W2「编辑第n次点击内容」触摸端自研拖拽:被拖的模块块/行手柄/调色板 chip 浮起
   '.dshwv-pv-dragging{position:relative;z-index:4;opacity:.92;box-shadow:0 6px 14px rgba(15,23,42,.25);transition:none}',
-  '.dshwv-bubchip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;height:44px;border:1px dashed rgba(32,49,112,.35);border-radius:8px;background:#fff;color:#203170;font-size:12px;overflow:hidden;cursor:pointer}',
-  '.dshwv-bubkind{width:96px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 2px;cursor:pointer}',
+  '.dshwv-bubchip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;height:44px;border:1px dashed rgba(32,49,112,.35);border-radius:8px;background:#fff;color:#5b46b2;font-size:12px;overflow:hidden;cursor:pointer}',
+  '.dshwv-bubkind{width:96px;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 2px;cursor:pointer}',
   // 跑马灯方案下拉(自绘):选项多时列表限高 + 滚轮浏览
   '.dshwv-rgbwrap{position:relative;display:inline-block;vertical-align:middle;text-align:left}',
-  '.dshwv-rgbhead{width:96px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 8px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:space-between;gap:4px}',
+  '.dshwv-rgbhead{width:96px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 8px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:space-between;gap:4px}',
   '.dshwv-rgbhead::after{content:"▾";font-size:9px;opacity:.7;flex:0 0 auto}',
   '.dshwv-rgbmenu{position:absolute;left:0;top:calc(100% + 2px);z-index:60;min-width:100%;max-width:160px;max-height:172px;overflow-y:auto;overflow-x:hidden;background:#fff;border:1px solid rgba(32,49,112,.3);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.18);padding:4px 0;display:none;text-align:left}',
   '.dshwv-rgbmenu.dshwv-rgbopen{display:block}',
-  '.dshwv-rgbopt{padding:4px 10px;font-size:12px;color:#203170;cursor:pointer;white-space:nowrap}',
+  '.dshwv-rgbopt{padding:4px 10px;font-size:12px;color:#5b46b2;cursor:pointer;white-space:nowrap}',
   '.dshwv-rgbopt:hover{background:rgba(32,49,112,.1)}',
   '.dshwv-rgbopt.dshwv-rgbcur{background:rgba(32,49,112,.16);font-weight:600}',
   // “+” 新建模块圆形按钮
   // 调色板“添加模块”:参照「+ 添加语句」样式(虚线边框/透明底/圆角/配色),但更紧凑
-  '.dshwv-paladd{flex:0 0 auto;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#203170;font-size:13px;line-height:1.4;padding:3px 9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;user-select:none}',
+  '.dshwv-paladd{flex:0 0 auto;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#5b46b2;font-size:13px;line-height:1.4;padding:3px 9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;user-select:none}',
   '.dshwv-paladd:hover{background:rgba(32,49,112,.08)}',
   // 模块库条目:悬浮时右上角小 x(删除)
   '.dshwv-libchip{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;padding:0;margin:0;cursor:default;user-select:none}',
@@ -1445,7 +1445,7 @@ var css = [
   '.dshwv-libchip:hover .dshwv-libdel{display:flex}',
   '.dshwv-libdel:hover{background:#a93226}',
   // 自定义字体输入
-  '.dshwv-fontinp{width:150px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:12px;color:#203170;background:#fff}',
+  '.dshwv-fontinp{width:150px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:12px;color:#5b46b2;background:#fff}',
   // 字体下拉:占满行宽,列表限高约 5.5 个可选项,可滚动
   '.dshwv-fontwrap{flex:1;min-width:0}',
   '.dshwv-fontwrap .dshwv-rgbhead{width:100%;box-sizing:border-box}',
@@ -1462,10 +1462,10 @@ var css = [
   '.dshwv-frow-on .dshwv-fname{font-weight:700}',
   '.dshwv-fthumb{flex:0 0 auto;width:52px;height:30px;display:block;overflow:hidden;border-radius:4px;background:rgba(32,49,112,.05)}',
   '.dshwv-fthumb svg{width:100%;height:100%;display:block}',
-  '.dshwv-fname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#203170}',
+  '.dshwv-fname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:#5b46b2}',
   '.dshwv-facts{flex:0 0 auto;display:flex;align-items:center;gap:2px}',
   '.dshwv-ficonbtn{width:18px;height:18px;padding:0;border:none;border-radius:4px;background:transparent;color:rgba(32,49,112,.62);cursor:pointer;display:flex;align-items:center;justify-content:center}',
-  '.dshwv-ficonbtn:hover{background:rgba(32,49,112,.12);color:#203170}',
+  '.dshwv-ficonbtn:hover{background:rgba(32,49,112,.12);color:#5b46b2}',
   '.dshwv-ficonbtn-off{opacity:.28;cursor:default}',
   '.dshwv-ficonbtn-off:hover{background:transparent;color:rgba(32,49,112,.62)}',
   // v829：下拉改成卡片网格（用户样图）—— 顶部通栏「＋」+ 下面的卡片网格
@@ -1484,14 +1484,14 @@ var css = [
   // v832（用户澄清）：卡片**高度固定不变**，悬浮只是从**上下各盖一条**（名称 / 按钮），不是把卡片撑高
   '.dshwv-fcard{position:relative;width:122px;height:96px;box-sizing:border-box;border:2px solid #f6c3d4;border-radius:14px;overflow:hidden;cursor:pointer;background:#fff}',
   '.dshwv-fcard:hover{border-color:#f2a9c1}',
-  '.dshwv-fcard-on{border-color:#203170}',
+  '.dshwv-fcard-on{border-color:#5b46b2}',
   // 缩略图铺满整张卡片（绝对定位 ⇒ 悬浮时覆盖上去的那两条不会挤动它）
   '.dshwv-fcard .dshwv-fthumb{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:0;background:rgba(32,49,112,.06);overflow:hidden}',
   '.dshwv-fcard .dshwv-fthumb svg{display:block;width:100%;height:100%}',
   // 悬浮：顶部盖一条白底名称（盖住缩略图上沿），底部盖一条按钮栏（盖住下沿）
   // v834（用户要求）：这两条出现的**过程也要有过渡** —— 用 opacity/visibility/transform 而不是 display 切换
   //   （display 切换没法过渡），名称自上而下淡入、按钮栏自下而上淡入，各 .16s。
-  '.dshwv-fcardname{position:absolute;left:0;right:0;top:0;background:#fff;border-radius:0;text-align:center;font-size:11.5px;line-height:1.6;color:#203170;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px rgba(32,49,112,.16);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease}',
+  '.dshwv-fcardname{position:absolute;left:0;right:0;top:0;background:#fff;border-radius:0;text-align:center;font-size:11.5px;line-height:1.6;color:#5b46b2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px rgba(32,49,112,.16);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease}',
   // 按钮**自动等间距**（space-evenly：四个按钮 + 左右边距一起均分）
   '.dshwv-fcardfoot{display:flex;position:absolute;left:0;right:0;bottom:0;align-items:center;justify-content:space-evenly;gap:0;padding:3px 2px;background:#fbd6e2;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s ease,transform .16s ease,visibility .16s ease}',
   '.dshwv-fcard:hover .dshwv-fcardname,.dshwv-fcard:hover .dshwv-fcardfoot{opacity:1;visibility:visible;transform:none}',
@@ -1508,10 +1508,10 @@ var css = [
   // ===== v823（P2）：泡泡框编辑器（新建/编辑/另存为）=====
   // 层号与 .dshwv-bubmask 同级（PLAN §9）；打开时还会走 dshwLayerUp() 抬到父窗口之上。
   '.dshwv-framemask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20500;display:flex;align-items:center;justify-content:center;color-scheme:light}',
-  '.dshwv-framecard{background:#fff;border-radius:12px;padding:14px 16px;width:560px;max-width:94vw;box-shadow:0 10px 30px rgba(0,0,0,.3);color:#203170;box-sizing:border-box;max-height:92vh;overflow-y:auto;overflow-x:hidden;text-align:left}',
-  '.dshwv-fetitle{font-size:14px;font-weight:600;color:#203170;margin-bottom:6px;display:flex;align-items:center;gap:6px;justify-content:center}',
+  '.dshwv-framecard{background:#fff;border-radius:12px;padding:14px 16px;width:560px;max-width:94vw;box-shadow:0 10px 30px rgba(0,0,0,.3);color:#5b46b2;box-sizing:border-box;max-height:92vh;overflow-y:auto;overflow-x:hidden;text-align:left}',
+  '.dshwv-fetitle{font-size:14px;font-weight:600;color:#5b46b2;margin-bottom:6px;display:flex;align-items:center;gap:6px;justify-content:center}',
   '.dshwv-fename{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:0}',
-  '.dshwv-feinp{flex:1;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:4px 8px}',
+  '.dshwv-feinp{flex:1;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:4px 8px}',
   '.dshwv-festagebox{border:1px dashed rgba(32,49,112,.5);border-radius:10px;background:#f6f8fd;padding:8px;text-align:center}',
   '.dshwv-festage{position:relative;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}',
   '.dshwv-festage svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}',
@@ -1519,9 +1519,9 @@ var css = [
   // v852：`.dshwv-fehint` 已经没有任何元素用它（那些小字提示在 v829 就删光了）⇒ 规则一并删掉
   '.dshwv-febody{display:flex;gap:10px;align-items:flex-start;margin-top:8px;flex-wrap:wrap}',
   '.dshwv-feslots{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;min-width:88px;margin-top:10px}',
-  '.dshwv-feslot{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;white-space:nowrap}',
+  '.dshwv-feslot{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:4px 8px;cursor:pointer;text-align:left;white-space:nowrap}',
   '.dshwv-feslot:hover{background:rgba(32,49,112,.08)}',
-  '.dshwv-feslot.dshwv-feslot-on{background:#203170;color:#fff;border-color:#203170}',
+  '.dshwv-feslot.dshwv-feslot-on{background:#5b46b2;color:#fff;border-color:#5b46b2}',
   '.dshwv-feslot.dshwv-feslot-off{opacity:.45;text-decoration:line-through}',
   '.dshwv-feattrs{flex:1 1 240px;min-width:200px}',
   // v855：「内容显示范围与位移」这一栏的外壳（块级 + 满宽）以及它里面两块都撑满
@@ -1530,16 +1530,16 @@ var css = [
   '@keyframes dshwvFeIn{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}',
   '.dshwv-fefade > *{animation:dshwvFeIn .2s ease-out both}',
   '.dshwv-fesafewrap > div,.dshwv-fesafewrap .dshwv-menu-row{width:100%;box-sizing:border-box}',
-  '.dshwv-ferow{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;color:#203170;flex-wrap:wrap}',
+  '.dshwv-ferow{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;color:#5b46b2;flex-wrap:wrap}',
   // v853：标签列统一 64px —— 「文字默认色」「内容显示范围」这类长标签以前会把整行撑宽/换行，
   //   导致同一节里各行的输入起点不齐、右侧留白忽大忽小。
-  '.dshwv-felab{flex:0 0 64px;color:#203170}',
-  '.dshwv-fenum{width:56px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 6px}',
-  '.dshwv-fetext{width:88px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 6px}',
-  '.dshwv-fecode{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-family:Consolas,monospace;font-size:11px;padding:4px 6px;height:64px;resize:vertical}',
+  '.dshwv-felab{flex:0 0 64px;color:#5b46b2}',
+  '.dshwv-fenum{width:56px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 6px}',
+  '.dshwv-fetext{width:88px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 6px}',
+  '.dshwv-fecode{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-family:Consolas,monospace;font-size:11px;padding:4px 6px;height:64px;resize:vertical}',
   '.dshwv-fenote{font-size:11px;color:#7d8db8;line-height:1.5;flex:1 1 100%;margin:2px 0 6px}',
-  '.dshwv-fechip{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 10px;cursor:pointer}',
-  '.dshwv-fechip.dshwv-fechip-on{background:#203170;color:#fff;border-color:#203170}',
+  '.dshwv-fechip{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 10px;cursor:pointer}',
+  '.dshwv-fechip.dshwv-fechip-on{background:#5b46b2;color:#fff;border-color:#5b46b2}',
   '.dshwv-fechip-off{opacity:.4;cursor:default}',
   '.dshwv-febtns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}',
   // v852：`.dshwv-fesep` 也没人用了（老版编辑器里的分隔线）⇒ 删掉
@@ -1551,9 +1551,9 @@ var css = [
   // 快速编辑悬浮窗(文本/随机句)
   '.dshwv-qedit{position:fixed;z-index:26000;background:#fff;border:1px solid rgba(32,49,112,.35);border-radius:10px;box-shadow:0 8px 22px rgba(15,23,42,.22);padding:10px 12px;color-scheme:light}',
   '.dshwv-qedit-row{display:flex;align-items:center;gap:6px;margin:3px 0;flex-wrap:wrap;min-width:0}',
-  '.dshwv-qedit-row label{font-size:12px;color:#203170;flex:0 0 auto}',
-  '.dshwv-qedit-content{flex:1;min-width:120px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:4px 6px;font-size:12px;color:#203170;background:#fff}',
-  '.dshwv-qselect{box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 4px;flex:0 1 auto;min-width:0}',
+  '.dshwv-qedit-row label{font-size:12px;color:#5b46b2;flex:0 0 auto}',
+  '.dshwv-qedit-content{flex:1;min-width:120px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:4px 6px;font-size:12px;color:#5b46b2;background:#fff}',
+  '.dshwv-qselect{box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 4px;flex:0 1 auto;min-width:0}',
   '.dshwv-qcolorhost{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}',
   '.dshwv-qcolorhost input[type=color]{appearance:none;width:26px;height:20px;padding:0;border:1px solid rgba(32,49,112,.4);border-radius:4px;overflow:hidden;background:transparent;cursor:pointer}',
   '.dshwv-qcolorhost input[type=color]::-webkit-color-swatch-wrapper{padding:0}',
@@ -1566,9 +1566,9 @@ var css = [
   '.dshwv-menuview{display:block}',
   '.dshwv-usage-area > .dshwv-usage-sub,.dshwv-usage-area > .dshwv-about{position:absolute;inset:0;width:100%;height:100%;max-height:none}',
   '.dshwv-usage-sub{display:none;max-height:min(70vh,560px);overflow-y:auto;padding-right:2px;padding-bottom:12px;width:100%;box-sizing:border-box}',
-  '.dshwv-usage-back{border:none;background:none;color:#203170;font-size:12px;font-weight:600;cursor:pointer;padding:0 0 2px;text-align:left;width:100%}',
+  '.dshwv-usage-back{border:none;background:none;color:#5b46b2;font-size:12px;font-weight:600;cursor:pointer;padding:0 0 2px;text-align:left;width:100%}',
   '.dshwv-usage-back:hover{color:#2f4488;text-decoration:underline}',
-  '.dshwv-usagebody{display:flex;flex-direction:column;gap:2px;color:#203170;font-size:12px;min-width:0;overflow-x:hidden}',
+  '.dshwv-usagebody{display:flex;flex-direction:column;gap:2px;color:#5b46b2;font-size:12px;min-width:0;overflow-x:hidden}',
   // 主菜单 ↔ 用量记录切换过渡(返回主菜单:直接下滑复位,不加淡入)
   '@keyframes dshwvViewIn{from{transform:translateY(-8px)}to{transform:translateY(0)}}',
   '.dshwv-view-in{animation:dshwvViewIn .1s ease}',
@@ -1579,8 +1579,8 @@ var css = [
   '.dshwv-usage-scroll{overflow-y:auto;overflow-x:hidden;padding-right:2px;margin:2px 0 2px;border:1px solid rgba(32,49,112,.12);border-radius:6px}',
   // 消费记录(全部)新组件:概览头/可折叠分区/天折叠明细
   '.dshwv-usage-oview{text-align:center;padding:4px 0 6px;border-bottom:1px solid rgba(32,49,112,.12);margin-bottom:6px}',
-  '.dshwv-usage-oview-num{font-size:22px;font-weight:800;color:#203170;margin:2px 0}',
-  '.dshwv-usage-collapse{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;border-bottom:1px solid rgba(32,49,112,.15);padding:6px 0 3px;margin:6px 0 2px;color:#203170;font-size:12px;font-weight:600;cursor:pointer;text-align:left}',
+  '.dshwv-usage-oview-num{font-size:22px;font-weight:800;color:#5b46b2;margin:2px 0}',
+  '.dshwv-usage-collapse{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;border-bottom:1px solid rgba(32,49,112,.15);padding:6px 0 3px;margin:6px 0 2px;color:#5b46b2;font-size:12px;font-weight:600;cursor:pointer;text-align:left}',
   '.dshwv-usage-collapse:hover{color:#2f4488}',
   '.dshwv-usage-chev{flex:0 0 auto;color:#9fb0d9;font-size:10px}',
   '.dshwv-usage-collapse-body{min-width:0;overflow-x:hidden}',
@@ -1597,55 +1597,55 @@ var css = [
   '.dshwv-marq{overflow:hidden;min-width:0;white-space:nowrap}',
   '.dshwv-marq>span{display:inline-block;white-space:nowrap;will-change:transform}',
   '.dshwv-usage-hint{color:#9fb0d9;font-size:11px;padding:2px 0;line-height:1.4}',
-  '.dshwv-usage-subtitle{text-align:center;font-size:13px;font-weight:700;color:#203170;margin:0 0 6px}',
+  '.dshwv-usage-subtitle{text-align:center;font-size:13px;font-weight:700;color:#5b46b2;margin:0 0 6px}',
   // 预警与预算设置区
   '.dshwv-usageset{border:1px dashed rgba(32,49,112,.28);border-radius:8px;padding:0 6px 6px;margin:0 0 6px}',
-  '.dshwv-usagemsg{flex:1;min-width:80px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 5px;font-size:11px;color:#203170;background:#fff}',
+  '.dshwv-usagemsg{flex:1;min-width:80px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 5px;font-size:11px;color:#5b46b2;background:#fff}',
   '.dshwv-usagemsg:disabled{opacity:.45}',
-  '.dshwv-usage-yuan{color:#203170;font-size:12px;flex:0 0 auto}',
-  '.dshwv-msgtext{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 7px;font-size:12px;color:#203170;background:#fff;resize:vertical;min-height:60px}',
-  '.dshwv-usage-more{display:block;width:100%;margin-top:4px;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#203170;font-size:12px;padding:5px;cursor:pointer}',
+  '.dshwv-usage-yuan{color:#5b46b2;font-size:12px;flex:0 0 auto}',
+  '.dshwv-msgtext{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:5px 7px;font-size:12px;color:#5b46b2;background:#fff;resize:vertical;min-height:60px}',
+  '.dshwv-usage-more{display:block;width:100%;margin-top:4px;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#5b46b2;font-size:12px;padding:5px;cursor:pointer}',
   '.dshwv-usage-more:hover{background:rgba(32,49,112,.08)}',
   '.dshwv-usage-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:22000;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-resmask{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:20300;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   '.dshwv-usage-card{position:relative;background:#fff;border-radius:12px;width:min(560px,92vw);max-height:82vh;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.3)}',
-  '.dshwv-usage-wintitle{font-size:14px;font-weight:600;color:#203170;padding:12px 16px 8px;border-bottom:1px solid rgba(32,49,112,.15)}',
-  '.dshwv-usage-close{position:absolute;top:8px;right:10px;width:24px;height:24px;border:none;background:none;font-size:18px;cursor:pointer;color:#203170;opacity:.6;border-radius:6px}',
+  '.dshwv-usage-wintitle{font-size:14px;font-weight:600;color:#5b46b2;padding:12px 16px 8px;border-bottom:1px solid rgba(32,49,112,.15)}',
+  '.dshwv-usage-close{position:absolute;top:8px;right:10px;width:24px;height:24px;border:none;background:none;font-size:18px;cursor:pointer;color:#5b46b2;opacity:.6;border-radius:6px}',
   '.dshwv-usage-close:hover{background:rgba(32,49,112,.1);opacity:1}',
-  '.dshwv-usage-windowbody{overflow-y:auto;padding:4px 16px 14px;flex:1;color:#203170;font-size:12px}',
+  '.dshwv-usage-windowbody{overflow-y:auto;padding:4px 16px 14px;flex:1;color:#5b46b2;font-size:12px}',
   // 用量图表:近30天柱状 + 模型占比条
   '.dshwv-usage-chartwrap{position:relative;margin:4px 0 10px}',
   '.dshwv-usage-chartwrap canvas{display:block;width:100%;height:150px;background:#fafbfe;border:1px solid rgba(32,49,112,.15);border-radius:8px;box-sizing:border-box}',
   '.dshwv-usage-tip{position:absolute;pointer-events:none;background:rgba(15,23,42,.88);color:#fff;font-size:11px;padding:3px 7px;border-radius:5px;white-space:nowrap;z-index:5}',
   '.dshwv-usage-ratio{display:flex;align-items:center;gap:8px;margin:3px 0}',
-  '.dshwv-usage-ratio-label{flex:0 0 96px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#203170}',
+  '.dshwv-usage-ratio-label{flex:0 0 96px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5b46b2}',
   '.dshwv-usage-ratio-track{flex:1;min-width:0;height:10px;border-radius:5px;background:rgba(32,49,112,.12);min-width:0}',
   '.dshwv-usage-ratio-fill{height:100%;border-radius:5px;min-width:0;max-width:100%}',
-  '.dshwv-usage-ratio-pct{flex:0 0 42px;text-align:right;color:#203170;font-size:11px;white-space:nowrap}',
-  '.dshwv-usage-ratio-cost{flex:0 0 auto;color:#203170;font-size:11px;white-space:nowrap}',
-  '.dshwv-fontinp:focus{outline:none;border-color:#203170}',
-  '.dshwv-bubmini{width:22px;height:22px;flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:14px;color:#203170;opacity:.6;padding:0;border-radius:4px}',
+  '.dshwv-usage-ratio-pct{flex:0 0 42px;text-align:right;color:#5b46b2;font-size:11px;white-space:nowrap}',
+  '.dshwv-usage-ratio-cost{flex:0 0 auto;color:#5b46b2;font-size:11px;white-space:nowrap}',
+  '.dshwv-fontinp:focus{outline:none;border-color:#5b46b2}',
+  '.dshwv-bubmini{width:22px;height:22px;flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:14px;color:#5b46b2;opacity:.6;padding:0;border-radius:4px}',
   '.dshwv-bubmini:hover{background:rgba(32,49,112,.12);opacity:1}',
   '.dshwv-bubmini-on{opacity:1}',
-  '.dshwv-bubadd{width:100%;border:1px dashed rgba(32,49,112,.4);border-radius:8px;background:none;color:#203170;font-size:13px;padding:8px;cursor:pointer;margin:6px 0}',
+  '.dshwv-bubadd{width:100%;border:1px dashed rgba(32,49,112,.4);border-radius:8px;background:none;color:#5b46b2;font-size:13px;padding:8px;cursor:pointer;margin:6px 0}',
   '.dshwv-bubadd:hover{background:rgba(32,49,112,.08)}',
   '.dshwv-bubbtns{display:flex;gap:10px;justify-content:center;margin-top:10px}',
   '.dshwv-bubbtn{border:none;border-radius:6px;padding:6px 18px;font-size:13px;cursor:pointer}',
-  '.dshwv-bubbtn-ok{background:#203170;color:#fff}',
+  '.dshwv-bubbtn-ok{background:#5b46b2;color:#fff}',
   '.dshwv-bubbtn-ok:hover{background:#2f4488}',
-  '.dshwv-bubbtn-no{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-bubbtn-no{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-bubbtn-no:hover{background:rgba(32,49,112,.2)}',
   '.dshwv-bubhint{font-size:11px;color:#9fb0d9;text-align:left;margin-top:6px}',
   // —— 自定义泡泡 · 主编辑窗口样式 ——
   '.dshwv-choicerow{display:flex;align-items:center;gap:3px;flex:1;min-width:0;padding:2px 0}',
   '.dshwv-choicegrp{position:relative;flex:1 1 0;min-width:0}',
   '.dshwv-choicegrp .dshwv-choicechip{width:100%;height:32px;padding:0 3px}',
-  '.dshwv-sidebar .dshwv-bubchip-btn{flex:1;min-width:0;border:1px dashed #99a6c8}.dshwv-sidebar .dshwv-bubchip-cur{border:1px solid #203170;background:#edf1fc;font-weight:600}',
-  '.dshwv-winput{width:46px;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box;text-align:center;flex:0 0 auto}',
+  '.dshwv-sidebar .dshwv-bubchip-btn{flex:1;min-width:0;border:1px dashed #99a6c8}.dshwv-sidebar .dshwv-bubchip-cur{border:1px solid #5b46b2;background:#edf1fc;font-weight:600}',
+  '.dshwv-winput{width:46px;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box;text-align:center;flex:0 0 auto}',
   // 拆开钮:无边框大号 ⊕,十字由两根 CSS 条绘制(旋转精确绕十字中心,不受字体影响);悬停仅旋转不变色
   '.dshwv-splitbtn{width:26px;height:26px;min-width:26px;border:none;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;flex:0 0 auto;opacity:.85}',
   '.dshwv-splitbtn span{position:relative;display:block;width:16px;height:16px;transform:rotate(0deg);transition:transform .18s ease}',
-  '.dshwv-splitbtn span::before,.dshwv-splitbtn span::after{content:\'\';position:absolute;background:#203170;border-radius:1.5px}',
+  '.dshwv-splitbtn span::before,.dshwv-splitbtn span::after{content:\'\';position:absolute;background:#5b46b2;border-radius:1.5px}',
   '.dshwv-splitbtn span::before{left:0;top:50%;width:100%;height:2.5px;margin-top:-1.25px}',
   '.dshwv-splitbtn span::after{top:0;left:50%;width:2.5px;height:100%;margin-left:-1.25px}',
   '.dshwv-splitbtn:hover span{transform:rotate(45deg)}',
@@ -1711,22 +1711,22 @@ var css = [
   '.dshwv-trowtx.dshwv-rgb-indigo{background-image:linear-gradient(90deg,rgb(32,49,112),rgb(52,76,146),rgb(74,102,180),rgb(100,126,210),rgb(130,132,224),rgb(130,132,224),rgb(100,126,210),rgb(74,102,180),rgb(52,76,146),rgb(32,49,112))}',
   '.dshwv-mimg{display:block;margin:0 auto;max-width:calc(var(--dshw-u) * 540);max-height:calc(var(--dshw-u) * 300);object-fit:contain}',
   '.dshwv-bubpal{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin:4px 0 6px;text-align:left}',
-  '.dshwv-palchip{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:4px 8px;cursor:pointer;user-select:none}',
+  '.dshwv-palchip{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:4px 8px;cursor:pointer;user-select:none}',
   '.dshwv-palchip:hover{background:rgba(32,49,112,.18)}',
   '.dshwv-bubpvbox{min-height:60px;border:1px dashed rgba(32,49,112,.5);border-radius:10px;background:#f6f8fd;padding:8px;text-align:center}',
   '.dshwv-pvrow{display:flex;align-items:center;gap:4px;justify-content:center;margin:2px 0;padding:2px;border:1px solid transparent;border-radius:6px}',
   '.dshwv-pvrow:hover{background:rgba(32,49,112,.06);border-color:rgba(32,49,112,.2)}',
-  '.dshwv-pvlab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#203170;line-height:1.2}',
+  '.dshwv-pvlab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5b46b2;line-height:1.2}',
   '.dshwv-pvrowline{flex-wrap:wrap;justify-content:center;gap:4px;text-align:center}',
   '.dshwv-pvmod{display:inline-flex;align-items:center;gap:3px;border:1px solid rgba(32,49,112,.4);background:#fff;border-radius:9px;padding:1px 5px 1px 9px;cursor:grab;max-width:100%;box-sizing:border-box;box-shadow:0 1px 2px rgba(32,49,112,.08)}',
   '.dshwv-pvmod:hover{border-color:rgba(32,49,112,.75);box-shadow:0 1px 5px rgba(32,49,112,.22)}',
-  '.dshwv-pvmod .dshwv-pvlab{flex:1 1 auto;min-width:0;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#203170;font-size:12px;line-height:1.5;cursor:grab}',
+  '.dshwv-pvmod .dshwv-pvlab{flex:1 1 auto;min-width:0;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5b46b2;font-size:12px;line-height:1.5;cursor:grab}',
   '.dshwv-pvmod.dshwv-pvimg{border-style:dashed;background:#f2f6ff}',
   '.dshwv-pvrowline .dshwv-bubmini{width:18px;height:18px;font-size:11px;opacity:.75}',
   '.dshwv-pvdrag{flex:0 0 auto;cursor:grab;color:rgba(32,49,112,.5);font-size:14px;line-height:1;padding:2px 3px;user-select:none}',
-  '.dshwv-pvdrag:hover{color:#203170}',
-  '.dshwv-pvadd{flex:0 0 auto;width:22px;height:22px;border:1px dashed rgba(32,49,112,.6);border-radius:8px;background:#fff;color:#203170;font-size:13px;line-height:1;cursor:pointer;padding:0;margin-left:2px}',
-  '.dshwv-pvadd:hover{border-color:#203170;background:#eef2fb}',
+  '.dshwv-pvdrag:hover{color:#5b46b2}',
+  '.dshwv-pvadd{flex:0 0 auto;width:22px;height:22px;border:1px dashed rgba(32,49,112,.6);border-radius:8px;background:#fff;color:#5b46b2;font-size:13px;line-height:1;cursor:pointer;padding:0;margin-left:2px}',
+  '.dshwv-pvadd:hover{border-color:#5b46b2;background:#eef2fb}',
   '.dshwv-bubimgprev{display:none;max-width:120px;max-height:80px;margin:6px auto;border-radius:6px;border:1px solid rgba(32,49,112,.3)}',
   // v649 随机图片模块:列表里的缩略图
   '.dshwv-rimthumb{width:26px;height:26px;object-fit:contain;flex:0 0 auto;background:#f2f5fb;border:1px solid rgba(32,49,112,.15);border-radius:4px}',
@@ -1735,16 +1735,16 @@ var css = [
   '.dshwv-fit-note.show{opacity:1;transform:none}',
   '.dshwv-minipop{position:relative;width:100%;aspect-ratio:1026/700;margin:0 auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}',
   '.dshwv-minipop svg{display:block;width:100%;height:100%}',
-  '.dshwv-bubchip-btn{flex:1;min-width:0;border:1px dashed rgba(32,49,112,.35);border-radius:8px;background:#fff;color:#203170;font-size:12px;height:34px;padding:0 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.dshwv-bubchip-btn{flex:1;min-width:0;border:1px dashed rgba(32,49,112,.35);border-radius:8px;background:#fff;color:#5b46b2;font-size:12px;height:34px;padding:0 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.dshwv-bubchip-btn:hover{background:rgba(32,49,112,.06)}',
   '.dshwv-bubrow-drag{cursor:grab}',
   '.dshwv-bubrow-drag:hover{border-color:rgba(32,49,112,.4)}',
   '.dshwv-bubdrag{flex:0 0 auto;color:#9fb0d9;font-size:14px;cursor:grab;padding:0 2px}',
   '.dshwv-bublibrow{display:flex;align-items:center;gap:6px;margin:2px 0}',
-  '.dshwv-bubnewbtn{border:none;border-radius:6px;background:rgba(32,49,112,.1);color:#203170;font-size:12px;padding:4px 8px;cursor:pointer}',
+  '.dshwv-bubnewbtn{border:none;border-radius:6px;background:rgba(32,49,112,.1);color:#5b46b2;font-size:12px;padding:4px 8px;cursor:pointer}',
   '.dshwv-bubnewbtn:hover{background:rgba(32,49,112,.2)}',
   '.dshwv-pool-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}',
-  '.dshwv-pool-switch{display:flex;align-items:center;gap:7px;cursor:pointer;color:#203170;font-size:13px}',
+  '.dshwv-pool-switch{display:flex;align-items:center;gap:7px;cursor:pointer;color:#5b46b2;font-size:13px}',
   '.dshwv-pool-expressions .dshwv-pool-grid{grid-template-columns:40px 36px minmax(0,1fr) 50px;gap:8px}',
   '.dshwv-pool-expressions+.dshwv-pool-add{width:calc(100% - 172px);margin-left:101px}',
   '.dshwv-pool-face{position:relative;display:flex;justify-content:center}',
@@ -1752,14 +1752,14 @@ var css = [
   '.dshwv-pool-face img{display:block;width:26px;height:26px;object-fit:contain}',
   '.dshwv-pool-remove{position:absolute;right:-3px;top:-5px;padding:0;border-radius:50%;corner-shape:round;width:15px;height:15px;font:12px/13px system-ui;color:#c43c37;background:#fff;border:1px solid #ebcdcd;cursor:pointer}',
   '.dshwv-pool-grip{flex:0 0 17px;align-self:stretch;border:0;background:none;color:#96a3c5;font-size:15px;cursor:grab;padding:0;touch-action:none;user-select:none}',
-  '.dshwv-pool-grip:hover{color:#203170;background:#eef1fa}',
+  '.dshwv-pool-grip:hover{color:#5b46b2;background:#eef1fa}',
   '.dshwv-pool-moving{opacity:.6;border-style:dashed}',
   '.dshwv-pool-moving .dshwv-pool-grip{cursor:grabbing}',
   '.dshwv-pool-before{box-shadow:-3px 0 #405dba}',
   '.dshwv-pool-after{box-shadow:3px 0 #405dba}',
   '.dshwv-pool-cell .dshwv-pool-edit{flex-shrink:0}',
   '.dshwv-pool-list{max-height:min(48vh,340px);overflow:auto;scrollbar-gutter:stable;padding:0 3px 2px;overscroll-behavior:contain}',
-  '.dshwv-pool-grid{display:grid;grid-template-columns:40px minmax(0,1fr) 50px;gap:10px;align-items:center;padding:3px 5px;color:#203170;font-size:13px}',
+  '.dshwv-pool-grid{display:grid;grid-template-columns:40px minmax(0,1fr) 50px;gap:10px;align-items:center;padding:3px 5px;color:#5b46b2;font-size:13px}',
   '.dshwv-pool-head{position:sticky;top:0;background:#fff;z-index:1;color:#92a4cc;padding:5px 6px}',
   '.dshwv-pool-grid.dshwv-linerow{border-radius:9px;margin:3px 0}',
   '.dshwv-pool-grid .dshwv-linew{width:100%;height:27px;appearance:textfield;background:white;text-align:center}',
@@ -1767,8 +1767,8 @@ var css = [
   '.dshwv-pool-parts,.dshwv-pool-actions,.dshwv-pool-cell,.dshwv-pool-tools,.dshwv-pool-preview{display:flex;align-items:center;justify-content:center;min-width:0;gap:6px}',
   '.dshwv-pool-parts{flex-wrap:wrap}',
   '.dshwv-pool-cell{flex:1 1 78px;background:#fff;border:1px solid #a5afd0;box-sizing:border-box;height:28px;border-radius:7px;overflow:hidden;gap:0}',
-  '.dshwv-pool-cell:focus-within{border-color:#203170}',
-  '.dshwv-pool-cell input,.dshwv-pool-cell img{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#203170;font:inherit;padding:1px 5px}',
+  '.dshwv-pool-cell:focus-within{border-color:#5b46b2}',
+  '.dshwv-pool-cell input,.dshwv-pool-cell img{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#5b46b2;font:inherit;padding:1px 5px}',
   '.dshwv-pool-cell img:not([src]){display:none}',
   '.dshwv-pool-cell img:not([src])+span{flex:1;color:#7886aa;cursor:pointer;text-align:center}',
   '.dshwv-pool-cell img[src]+span{display:none}',
@@ -1778,22 +1778,22 @@ var css = [
   '.dshwv-pool-edit:hover,.dshwv-pool-actions button:hover{background:#edf0f7}',
   '.dshwv-pool-plus{height:27px;border:1px dashed #8e9dc6;border-radius:7px;color:#7183b1;cursor:pointer;background:#fff;flex:1;font-size:15px}',
   '.dshwv-pool-cell~.dshwv-pool-plus{flex:0 0 27px;padding:0}',
-  '.dshwv-pool-plus:hover{background:#edf0f7;color:#203170}',
+  '.dshwv-pool-plus:hover{background:#edf0f7;color:#5b46b2}',
   '.dshwv-pool-arrow{position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:white;border:solid rgba(32,49,112,.35);border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg);pointer-events:none}',
-  '.dshwv-pool-tools{gap:10px;font:12px system-ui;color:#203170;margin:3px 0}',
+  '.dshwv-pool-tools{gap:10px;font:12px system-ui;color:#5b46b2;margin:3px 0}',
   '.dshwv-pool-tools+.dshwv-pool-tools{margin-top:12px}',
-  '.dshwv-pool-tools .dshwv-pool-plus{color:#203170;font-size:13px}',
+  '.dshwv-pool-tools .dshwv-pool-plus{color:#5b46b2;font-size:13px}',
   '.dshwv-pool-preview{width:72px;height:72px;border:2px dashed #8997bd;border-radius:7px}',
   '.dshwv-pool-preview img{object-fit:contain}',
   '.dshwv-pool-cell.dshwv-pool-break{flex:0 0 78px;color:#687ba6;background:#f2f4fb;font-size:12px}',
-  '.dshwv-qpreview.dshwv-textsafe{height:76px!important;display:flex;align-items:center;justify-content:center;text-align:center;overflow:auto;border:1px dashed #a5afd0;border-radius:8px;color:#203170}',
+  '.dshwv-qpreview.dshwv-textsafe{height:76px!important;display:flex;align-items:center;justify-content:center;text-align:center;overflow:auto;border:1px dashed #a5afd0;border-radius:8px;color:#5b46b2}',
   '.dshwv-qedit .dshwv-qedit-row>.dshwv-custwrap{flex:1;min-width:0}.dshwv-qedit .dshwv-qedit-row>.dshwv-askq{border-radius:50%;corner-shape:round;margin:0}',
   '.dshwv-meterline{display:flex;align-items:center;justify-content:center;gap:calc(10 * var(--dshw-u));width:100%;max-width:calc(620 * var(--dshw-u));min-width:0;box-sizing:border-box}',
   '.dshwv-meterline>.dshwv-trow{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}.dshwv-meterline>.dshwv-meter{flex:1 1 auto;min-width:calc(72 * var(--dshw-u));display:flex;align-items:center;gap:.14em}',
   '.dshwv-meter>span:not(.dshwv-track){min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.dshwv-meter .dshwv-track{display:block;flex:1 0 calc(72 * var(--dshw-u));min-width:calc(72 * var(--dshw-u));height:.34em;border-radius:99px;overflow:hidden;background-color:#dfe4f0}',
   '.dshwv-track>span{display:block;height:100%;border-radius:inherit;margin:0!important}.dshwv-track.unknown{background-image:repeating-linear-gradient(125deg,#e8ecf6 0 5px,#ced6ea 5px 10px)}',
   '.dshwv-qpreview .dshwv-trow{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;margin:auto;line-height:1.25}',
-  '.dshwv-planlist{display:grid;gap:5px;margin:0 0 9px;padding:8px 10px;background:#f3f5fb;border-radius:8px;color:#203170;font-size:12px;font-variant-numeric:tabular-nums}',
+  '.dshwv-planlist{display:grid;gap:5px;margin:0 0 9px;padding:8px 10px;background:#f3f5fb;border-radius:8px;color:#5b46b2;font-size:12px;font-variant-numeric:tabular-nums}',
   '.dshwv-planline{display:grid;align-items:center;grid-template-columns:minmax(32px,auto) minmax(38px,1fr) 49px auto;gap:8px}.dshwv-planline>span:last-child{text-align:right;min-width:55px;color:#627097}.dshwv-planline .dshwv-meter{display:flex;--dshw-u:.25px}.dshwv-planline b{text-align:right}',
   '.dshwv-qedit:has(.dshwv-qactions){max-height:calc(100vh - 16px);overflow-y:auto}',
   '.dshwv-qpreview+.dshwv-qedit-row{justify-content:center;gap:16px;margin:6px 0 10px}',
@@ -1809,8 +1809,8 @@ var css = [
   '.dshwv-pool-tools .dshwv-pool-preview{width:84px;height:84px;margin-right:6px}',
   '.dshwv-addline.dshwv-pool-add{width:calc(100% - 132px);margin:9px 0 0 59px}',
   '.dshwv-linerow{border:1px solid rgba(32,49,112,.14);border-radius:6px;margin:2px 0;padding:2px;background:#fbfcfe}',
-  '.dshwv-linew{width:48px;box-sizing:border-box;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px;font-size:12px;color:#203170;text-align:center}',
-  '.dshwv-linetx{flex:1;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:12px;color:#203170;background:#fff}',
+  '.dshwv-linew{width:48px;box-sizing:border-box;flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px;font-size:12px;color:#5b46b2;text-align:center}',
+  '.dshwv-linetx{flex:1;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:12px;color:#5b46b2;background:#fff}',
   '.dshwv-linedel{flex:0 0 auto;width:18px;height:18px;line-height:1;border:none;background:none;color:#c0392b;cursor:pointer;font-size:10px;padding:0}',
   '.dshwv-linepanel{border-top:1px dashed rgba(32,49,112,.2);margin:2px 0 4px;padding:2px 4px 0}',
   // 随机句列表:行头与行内列严格对齐(权重48 / 内容flex居中 / 操作区78 中心对齐复制钮);消除 audiorow 默认 10px 底距
@@ -1820,14 +1820,14 @@ var css = [
   '.dshwv-linehead .dshwv-lho{flex:0 0 78px;text-align:center}',
   '.dshwv-linerow .dshwv-audiorow{margin-bottom:0}',
   // “+ 添加语句”:上边距、加宽、虚线边框
-  '.dshwv-addline{display:block;width:70%;margin:12px auto 0;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#203170;font-size:12px;padding:6px 8px;cursor:pointer}',
+  '.dshwv-addline{display:block;width:70%;margin:12px auto 0;border:1px dashed rgba(32,49,112,.5);border-radius:8px;background:transparent;color:#5b46b2;font-size:12px;padding:6px 8px;cursor:pointer}',
   '.dshwv-addline:hover{background:rgba(32,49,112,.08)}',
   '.dshwv-colrow{display:flex;align-items:center;gap:8px;position:relative;margin:2px 0 4px}',
   '.dshwv-colsw{width:34px;height:22px;border:1px solid rgba(32,49,112,.4);border-radius:6px;cursor:pointer;font-size:10px;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}',
   '.dshwv-colpop{position:absolute;left:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid rgba(32,49,112,.3);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.18);padding:8px;width:190px;text-align:left}',
   '.dshwv-coldots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}',
   '.dshwv-coldot{width:22px;height:22px;border-radius:50%;corner-shape:round;border:1px solid rgba(32,49,112,.25);cursor:pointer;padding:0}',
-  '.dshwv-colhex{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:11px;color:#203170;margin-bottom:8px}',
+  '.dshwv-colhex{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:3px 6px;font-size:11px;color:#5b46b2;margin-bottom:8px}',
   '.dshwv-colfoot{display:flex;gap:8px;justify-content:flex-end}',
   '.dshwv-colnat{width:42px;height:26px;border:1px solid rgba(32,49,112,.45);border-radius:6px;padding:2px;background:#fff;cursor:pointer;box-sizing:border-box}',
   // —— 下拉菜单统一(只统一外观,不改任何刻意设定的宽度/最大宽度) ——
@@ -1846,7 +1846,7 @@ var css = [
   '.dshwv-rgbmenu::-webkit-scrollbar-thumb:hover,.dshwv-rolelist::-webkit-scrollbar-thumb:hover,.dshwv-audiolist::-webkit-scrollbar-thumb:hover,.dshwv-slotlist::-webkit-scrollbar-thumb:hover,.dshwv-usage-sub::-webkit-scrollbar-thumb:hover,.dshwv-listbox::-webkit-scrollbar-thumb:hover{background:rgba(32,49,112,.26)}',
   // 自绘下拉(替代原生 select):按钮仿 .dshwv-sound 观感,弹层复用 rgbmenu 统一样式与细滚动条
   '.dshwv-custwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}',
-  '.dshwv-custbtn{flex:1;min-width:0;height:24px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#203170;font-size:12px;padding:0 8px;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left}',
+  '.dshwv-custbtn{flex:1;min-width:0;height:24px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:12px;padding:0 8px;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left}',
   '.dshwv-custbtn:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-custbtn:disabled{opacity:.45;cursor:not-allowed}',
   '.dshwv-custbtn::after{content:"▾";font-size:9px;opacity:.7;flex:0 0 auto}',
@@ -1870,11 +1870,11 @@ var css = [
   '.dshwv-peakrow .dshwv-qcolorhost input[type=color]{width:22px;height:18px}',
   '.dshwv-peakrow .dshwv-qcolorhost .dshwv-bubmini{height:18px;font-size:10px;padding:0 4px}',
   // 内容框右侧 ? 说明钮 + 用法气泡
-  '.dshwv-tplq{flex:0 0 auto;width:18px;height:18px;border-radius:50%;corner-shape:round;border:1px solid rgba(32,49,112,.55);background:none;color:#203170;font-size:11px;font-weight:700;line-height:1;cursor:pointer;padding:0;margin-left:4px}',
-  '.dshwv-tplq[aria-expanded="true"]{background:#203170;color:#fff;border-color:#203170}',
-  '.dshwv-tplhelp{position:fixed;z-index:26080;display:none;max-width:252px;background:#fff;border:1px solid rgba(32,49,112,.35);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.16);padding:8px 10px;font-size:12px;color:#203170;color-scheme:light}',
+  '.dshwv-tplq{flex:0 0 auto;width:18px;height:18px;border-radius:50%;corner-shape:round;border:1px solid rgba(32,49,112,.55);background:none;color:#5b46b2;font-size:11px;font-weight:700;line-height:1;cursor:pointer;padding:0;margin-left:4px}',
+  '.dshwv-tplq[aria-expanded="true"]{background:#5b46b2;color:#fff;border-color:#5b46b2}',
+  '.dshwv-tplhelp{position:fixed;z-index:26080;display:none;max-width:252px;background:#fff;border:1px solid rgba(32,49,112,.35);border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.16);padding:8px 10px;font-size:12px;color:#5b46b2;color-scheme:light}',
   // 「?」说明圈:放在「可选模块」等标题前,详细说明收进弹层(复用 tplhelp 弹层,加宽便于阅读)
-  '.dshwv-field-help{display:inline-block;box-sizing:border-box;margin:0;padding:4px 3px;background:transparent;border:0;border-radius:5px;color:#203170;font:inherit;text-align:left;cursor:help;transition:background .14s}',
+  '.dshwv-field-help{display:inline-block;box-sizing:border-box;margin:0;padding:4px 3px;background:transparent;border:0;border-radius:5px;color:#5b46b2;font:inherit;text-align:left;cursor:help;transition:background .14s}',
   '.dshwv-field-help:hover,.dshwv-field-help:focus-visible,.dshwv-field-help[aria-expanded="true"]{background:rgba(32,49,112,.14)}',
   '.dshwv-askq{margin-left:0;margin-right:5px;flex:0 0 auto}',
   // 带「?」圈的标题:用 flex 让圈与标题文字垂直居中(不再用 vertical-align 硬顶)
@@ -1883,46 +1883,46 @@ var css = [
   // 资源管理窗口:复用 usage mask/card 的遮罩层级与点击豁免,自绘列表观感与主界面一致
   '.dshwv-rescard{width:min(450px,94vw);max-height:78vh}',
   '.dshwv-reshead{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0;flex:0 0 auto}',
-  '.dshwv-reshead .dshwv-restitle{font-size:15px;font-weight:700;color:#203170}',
+  '.dshwv-reshead .dshwv-restitle{font-size:15px;font-weight:700;color:#5b46b2}',
   '.dshwv-resclose{flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:14px;color:#9fb0d9;padding:1px 5px;border-radius:5px}',
-  '.dshwv-resclose:hover{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-resclose:hover{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-reswrap{overflow-y:auto;padding:2px 10px 8px;flex:1 1 auto;min-height:0}',
-  '.dshwv-rescat{font-weight:700;color:#203170;margin:7px 0 1px;font-size:13px;display:flex;align-items:center;gap:6px}',
+  '.dshwv-rescat{font-weight:700;color:#5b46b2;margin:7px 0 1px;font-size:13px;display:flex;align-items:center;gap:6px}',
   '.dshwv-rescat::after{content:"";flex:1;height:1px;background:rgba(32,49,112,.15)}',
   '.dshwv-resrow{display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:6px}',
   '.dshwv-resrow:hover{background:rgba(32,49,112,.06)}',
   '.dshwv-resthum{width:28px;height:28px;border-radius:5px;object-fit:cover;flex:0 0 auto;background:#e8ecf7;border:1px solid rgba(32,49,112,.12)}',
   '.dshwv-resicon{width:28px;height:28px;border-radius:5px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;background:#eef1f9}',
   '.dshwv-resmain{flex:1;min-width:0;overflow:hidden}',
-  '.dshwv-resnm{font-size:12.5px;color:#203170;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.dshwv-resnm{font-size:12.5px;color:#5b46b2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.dshwv-resmeta{font-size:10.5px;color:#9fb0d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-  '.dshwv-restag{flex:0 0 auto;font-size:10px;color:#fff;background:#203170;border-radius:3px;padding:1px 5px}',
+  '.dshwv-restag{flex:0 0 auto;font-size:10px;color:#fff;background:#5b46b2;border-radius:3px;padding:1px 5px}',
   '.dshwv-restag-built{background:#9fb0d9}',
   '.dshwv-resdel{flex:0 0 auto;border:1px solid rgba(201,57,43,.4);border-radius:4px;background:none;color:#c9392b;font-size:11px;padding:1px 8px;cursor:pointer}',
   '.dshwv-resdel:hover{background:rgba(201,57,43,.08)}',
   '.dshwv-resdel:disabled{opacity:.4;cursor:not-allowed}',
   '.dshwv-resplay{flex:0 0 auto;border:1px solid rgba(47,122,66,.4);border-radius:4px;background:none;color:#2f7a42;font-size:11px;padding:1px 8px;cursor:pointer}',
   '.dshwv-resplay:hover{background:rgba(47,122,66,.08)}',
-  '.dshwv-resimp{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:5px;background:rgba(32,49,112,.08);color:#203170;font-size:11px;padding:1px 9px;cursor:pointer}',
+  '.dshwv-resimp{flex:0 0 auto;border:1px solid rgba(32,49,112,.4);border-radius:5px;background:rgba(32,49,112,.08);color:#5b46b2;font-size:11px;padding:1px 9px;cursor:pointer}',
   '.dshwv-resimp:hover{background:rgba(32,49,112,.16)}',
   // ===== v0.6.1（用户 m01647）：MOD 管理居中弹窗 + 卡片（头像/名称/悬浮简介/启用|编辑+删除）=====
   // 与老弹窗共用 dshwFadeShow/Hide 的 .dshwv-fade-in/out 动画：遮罩负责淡入淡出，直接子元素 .dshwv-moddrawer 走 PopIn/PopOut。
   '.dshwv-modmask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:10020;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;color-scheme:light}',
-  '.dshwv-moddrawer{position:relative;width:min(420px,92vw);max-height:min(84vh,640px);background:#fff;border:1px solid rgba(32,49,112,.35);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;color:#203170;font-size:12px;box-sizing:border-box}',
+  '.dshwv-moddrawer{position:relative;width:min(420px,92vw);max-height:min(84vh,640px);background:#fff;border:1px solid rgba(32,49,112,.35);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;color:#5b46b2;font-size:12px;box-sizing:border-box}',
   '.dshwv-modhead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;flex:0 0 auto}',
-  '.dshwv-modtitle{font-size:16px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#203170}',
-  '.dshwv-modback{flex:0 0 auto;border:none;background:none;cursor:pointer;font-family:inherit;font-size:12px;color:#203170;opacity:.7;padding:4px 6px;border-radius:6px}',
-  '.dshwv-modback:hover{background:rgba(32,49,112,.08);color:#203170}',
+  '.dshwv-modtitle{font-size:16px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5b46b2}',
+  '.dshwv-modback{flex:0 0 auto;border:none;background:none;cursor:pointer;font-family:inherit;font-size:12px;color:#5b46b2;opacity:.7;padding:4px 6px;border-radius:6px}',
+  '.dshwv-modback:hover{background:rgba(32,49,112,.08);color:#5b46b2}',
   '.dshwv-modclose{flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:20px;line-height:1;color:#7c8bb3;padding:2px 6px;border-radius:6px}',
-  '.dshwv-modclose:hover{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-modclose:hover{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-modlist{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}',
   '.dshwv-modcard{display:flex;align-items:center;gap:12px;background:rgba(32,49,112,.05);border-radius:10px;padding:12px 12px 12px 14px;min-height:78px;box-sizing:border-box;transition:background .15s ease}',
   '.dshwv-modcard:hover,.dshwv-modcard:focus-within{background:rgba(32,49,112,.09)}',
-  '.dshwv-modavatar{flex:0 0 auto;width:54px;height:54px;border-radius:14px;background:#fff;border:1px solid rgba(32,49,112,.12);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#203170;line-height:1;user-select:none}',
+  '.dshwv-modavatar{flex:0 0 auto;width:54px;height:54px;border-radius:14px;background:#fff;border:1px solid rgba(32,49,112,.12);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#5b46b2;line-height:1;user-select:none}',
   '.dshwv-modavatar img{display:block;width:100%;height:100%;object-fit:cover}',
   '.dshwv-modavatar-fb{display:block}',
   '.dshwv-modinfo{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;height:54px;overflow:hidden}',
-  '.dshwv-modname{display:block;max-width:100%;min-width:0;flex:0 0 auto;font-size:16px;font-weight:700;color:#203170;line-height:1.35;white-space:nowrap;overflow:hidden;transform:translateY(0);transition:transform .22s ease;will-change:transform;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%)}',
+  '.dshwv-modname{display:block;max-width:100%;min-width:0;flex:0 0 auto;font-size:16px;font-weight:700;color:#5b46b2;line-height:1.35;white-space:nowrap;overflow:hidden;transform:translateY(0);transition:transform .22s ease;will-change:transform;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%)}',
   '.dshwv-modcard:hover .dshwv-modname,.dshwv-modcard:focus-within .dshwv-modname{transform:translateY(-10px)}',
   '.dshwv-moddesc{position:absolute;left:0;right:0;bottom:8px;height:16px;line-height:16px;font-size:11.5px;color:rgba(32,49,112,.65);white-space:nowrap;overflow:hidden;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .22s ease;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 22px),transparent 100%)}',
   '.dshwv-modcard:hover .dshwv-moddesc,.dshwv-modcard:focus-within .dshwv-moddesc{opacity:1;transform:translateY(0)}',
@@ -1931,23 +1931,23 @@ var css = [
   '.dshwv-modcard-hasreason .dshwv-moddesc{display:none}',
   '.dshwv-modactions{flex:0 0 auto;display:flex;align-items:center;gap:2px}',
   '.dshwv-modbtn{flex:0 0 auto;border:none;cursor:pointer;font-family:inherit;font-size:13px;line-height:1}',
-  '.dshwv-modbtn-enable{height:34px;padding:0 20px;border-radius:10px;background:rgba(32,49,112,.08);color:#203170;font-weight:600;border:1px solid rgba(32,49,112,.4)}',
+  '.dshwv-modbtn-enable{height:34px;padding:0 20px;border-radius:10px;background:rgba(32,49,112,.08);color:#5b46b2;font-weight:600;border:1px solid rgba(32,49,112,.4)}',
   '.dshwv-modbtn-enable:hover{background:rgba(32,49,112,.16)}',
   '.dshwv-modbtn:disabled{opacity:.45;cursor:not-allowed}',
-  '.dshwv-modicon{flex:0 0 auto;width:32px;height:32px;border-radius:9px;border:none;background:none;color:#203170;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}',
-  '.dshwv-modicon:hover{background:rgba(32,49,112,.1);color:#203170}',
+  '.dshwv-modicon{flex:0 0 auto;width:32px;height:32px;border-radius:9px;border:none;background:none;color:#5b46b2;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}',
+  '.dshwv-modicon:hover{background:rgba(32,49,112,.1);color:#5b46b2}',
   '.dshwv-modicon-del:hover{background:rgba(201,57,43,.1);color:#c9392b}',
   '.dshwv-modicon:disabled{opacity:.45;cursor:not-allowed}',
   '.dshwv-modicon svg{width:20px;height:20px;display:block}',
-  '.dshwv-modconfirm{display:flex;align-items:center;gap:6px;font-size:11px;color:#203170;opacity:.75}',
-  '.dshwv-modcfm{flex:0 0 auto;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(32,49,112,.25);background:rgba(32,49,112,.05);color:#203170}',
+  '.dshwv-modconfirm{display:flex;align-items:center;gap:6px;font-size:11px;color:#5b46b2;opacity:.75}',
+  '.dshwv-modcfm{flex:0 0 auto;border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(32,49,112,.25);background:rgba(32,49,112,.05);color:#5b46b2}',
   '.dshwv-modcfm-yes{background:#c9392b;border-color:#c9392b;color:#fff}',
   '.dshwv-modempty{font-size:12px;color:rgba(32,49,112,.6);padding:12px 6px;line-height:1.6}',
   '.dshwv-modsetwrap{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 16px 16px;box-sizing:border-box}',
-  '.dshwv-modfolder{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(32,49,112,.25);border-radius:8px;background:rgba(32,49,112,.05);color:#203170;font-family:inherit;font-size:11.5px;line-height:1;padding:5px 9px;cursor:pointer;white-space:nowrap}',
+  '.dshwv-modfolder{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(32,49,112,.25);border-radius:8px;background:rgba(32,49,112,.05);color:#5b46b2;font-family:inherit;font-size:11.5px;line-height:1;padding:5px 9px;cursor:pointer;white-space:nowrap}',
   '.dshwv-modfolder:hover{background:rgba(32,49,112,.12)}',
   '.dshwv-modfolder svg{width:14px;height:14px;display:block}',
-  '.dshwv-modrefresh{flex:0 0 auto;width:28px;height:28px;border:1px solid rgba(32,49,112,.25);border-radius:8px;background:rgba(32,49,112,.05);color:#203170;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}',
+  '.dshwv-modrefresh{flex:0 0 auto;width:28px;height:28px;border:1px solid rgba(32,49,112,.25);border-radius:8px;background:rgba(32,49,112,.05);color:#5b46b2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}',
   '.dshwv-modrefresh:hover{background:rgba(32,49,112,.12)}',
   '.dshwv-modrefresh:disabled{opacity:.45;cursor:not-allowed}',
   '.dshwv-modrefresh svg{width:14px;height:14px;display:block}',
@@ -1959,23 +1959,23 @@ var css = [
   // MOD 设置默认样式：MOD 未定义样式时沿用余额挂件的配色/圆角/输入控件观感。
   // 统一包在 :where() 里 → 零特异性，MOD 自定义样式（哪怕一个类选择器）都能覆盖。
   ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-form){display:flex;flex-direction:column;gap:8px;margin-top:6px}',
-  ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-row){display:flex;align-items:center;gap:8px;margin:4px 0;padding:4px;border:1px solid rgba(32,49,112,.16);border-radius:8px;background:#f8fafd;color:#203170;font-size:12px}',
-  ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-label){flex:0 0 auto;color:#203170;font-size:12px}',
+  ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-row){display:flex;align-items:center;gap:8px;margin:4px 0;padding:4px;border:1px solid rgba(32,49,112,.16);border-radius:8px;background:#f8fafd;color:#5b46b2;font-size:12px}',
+  ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-label){flex:0 0 auto;color:#5b46b2;font-size:12px}',
   ':where(.dshwv-modsetwrap) :where(.dshw-mod-schema-control){flex:1;min-width:0;font-family:inherit}',
-  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea){border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box;font-family:inherit;min-width:0}',
+  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea){border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 4px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box;font-family:inherit;min-width:0}',
   // 挂件是浅色观感：强制 MOD 设置区用 light 控件配色，避免暗色模式下原生控件（数字微调箭头、select、滚动条）变黑
   ':where(.dshwv-modsetwrap){color-scheme:light}',
   // 隐藏原生 number 上下微调箭头（与挂件自身数字输入观感一致）
   ':where(.dshwv-modsetwrap) :where(input[type="number"]){-moz-appearance:textfield;appearance:textfield}',
   ':where(.dshwv-modsetwrap) input[type="number"]::-webkit-inner-spin-button,:where(.dshwv-modsetwrap) input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0;display:none}',
   // 焦点外框沿用挂件配色（覆盖暗色/浏览器默认黑色 focus ring）
-  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea):focus{outline:none!important;border-color:#203170;box-shadow:0 0 0 2px rgba(32,49,112,.25)}',
-  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea):focus-visible{outline:none!important;border-color:#203170;box-shadow:0 0 0 2px rgba(32,49,112,.25)}',
-  ':where(.dshwv-modsetwrap) :where(input[type="range"]){flex:1;min-width:0;accent-color:#203170}',
-  ':where(.dshwv-modsetwrap) :where(input[type="checkbox"]){width:16px;height:16px;accent-color:#203170;cursor:pointer;flex:0 0 auto}',
-  ':where(.dshwv-modsetwrap) :where(button){border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 9px;font-size:12px;color:#203170;background:rgba(32,49,112,.08);cursor:pointer;font-family:inherit}',
+  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea):focus{outline:none!important;border-color:#5b46b2;box-shadow:0 0 0 2px rgba(32,49,112,.25)}',
+  ':where(.dshwv-modsetwrap) :where(input[type="text"],input[type="number"],input[type="search"],select,textarea):focus-visible{outline:none!important;border-color:#5b46b2;box-shadow:0 0 0 2px rgba(32,49,112,.25)}',
+  ':where(.dshwv-modsetwrap) :where(input[type="range"]){flex:1;min-width:0;accent-color:#5b46b2}',
+  ':where(.dshwv-modsetwrap) :where(input[type="checkbox"]){width:16px;height:16px;accent-color:#5b46b2;cursor:pointer;flex:0 0 auto}',
+  ':where(.dshwv-modsetwrap) :where(button){border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 9px;font-size:12px;color:#5b46b2;background:rgba(32,49,112,.08);cursor:pointer;font-family:inherit}',
   ':where(.dshwv-modsetwrap) :where(button:hover){background:rgba(32,49,112,.16)}',
-  ':where(.dshwv-modsetwrap) :where(label){color:#203170;font-size:12px}',
+  ':where(.dshwv-modsetwrap) :where(label){color:#5b46b2;font-size:12px}',
   '.dshwv-oprow{display:flex;align-items:center;gap:6px}',
   '.dshwv-oprow .dshwv-range{flex:1;min-width:0}',
   '.dshwv-opval{flex:0 0 auto;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}',
@@ -1996,12 +1996,12 @@ var css = [
   // ===== v0.23：角色 × 泡泡框组合菜单（新角色导入 / 编辑当前角色）=====
   '.dshwv-combomask{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(15,23,42,.55);z-index:20500;display:flex;align-items:center;justify-content:center;color-scheme:light}',
   // v0.25：折叠态 = 单列（555~600px）；展开「预览/调整相对位置」后变双列（右侧预览+数值）
-  '.dshwv-combocard{background:#fff;border-radius:12px;width:440px;max-width:calc(100vw - 20px);max-height:88vh;box-shadow:0 10px 30px rgba(0,0,0,.3);color:#203170;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;text-align:left;transition:width .28s cubic-bezier(.22,.8,.3,1),height .28s cubic-bezier(.22,.8,.3,1)}',
+  '.dshwv-combocard{background:#fff;border-radius:12px;width:440px;max-width:calc(100vw - 20px);max-height:88vh;box-shadow:0 10px 30px rgba(0,0,0,.3);color:#5b46b2;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;text-align:left;transition:width .28s cubic-bezier(.22,.8,.3,1),height .28s cubic-bezier(.22,.8,.3,1)}',
   '.dshwv-combocard.dshwv-combopv-open{width:870px;height:610px}',
   '.dshwv-combotitlebar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid rgba(32,49,112,.12);flex:0 0 auto}',
   '.dshwv-combotitle{font-size:14px;font-weight:600}',
   '.dshwv-combotitleacts{display:flex;align-items:center;gap:6px;flex:0 0 auto}',
-  '.dshwv-comboclose{border:none;background:transparent;color:#203170;font-size:14px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}',
+  '.dshwv-comboclose{border:none;background:transparent;color:#5b46b2;font-size:14px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}',
   '.dshwv-comboclose:hover{background:rgba(32,49,112,.08)}',
   '.dshwv-combobody{display:flex;flex:1 1 auto;min-height:0;overflow:hidden}',
   '.dshwv-comboleft{flex:1 1 auto;width:auto;min-width:0;box-sizing:border-box;padding:12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}',
@@ -2011,21 +2011,21 @@ var css = [
   // v0.26（用户 8）：测量目标宽高时临时禁用过渡；窄屏（≤980px）展开预览时左列完全收起，只展示右侧预览区
   '.dshwv-combonoanim,.dshwv-combonoanim *{transition:none!important;animation:none!important}',
   '@media (max-width:980px){.dshwv-combocard.dshwv-combopv-open{width:min(440px,calc(100vw - 20px));height:auto}.dshwv-combocard.dshwv-combopv-open .dshwv-comboleft{display:none}.dshwv-combocard.dshwv-combopv-open .dshwv-comboright{flex:1 1 auto;width:auto;max-width:100%}}',
-  '.dshwv-combolabel{font-size:12px;font-weight:600;color:#203170;margin-bottom:2px}',
+  '.dshwv-combolabel{font-size:12px;font-weight:600;color:#5b46b2;margin-bottom:2px}',
   '.dshwv-comborole{width:104px;height:104px;box-sizing:border-box;border:1.5px dashed rgba(32,49,112,.45);border-radius:12px;background-color:rgba(32,49,112,.04);background-position:center;background-repeat:no-repeat;background-size:contain;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(32,49,112,.45);font-size:30px;font-weight:300;user-select:none;-webkit-user-select:none;overflow:hidden}',
-  '.dshwv-comborole:hover{border-color:#203170;background-color:rgba(32,49,112,.08)}',
+  '.dshwv-comborole:hover{border-color:#5b46b2;background-color:rgba(32,49,112,.08)}',
   '.dshwv-comborole.dshwv-comborole-has .dshwv-comboroleplus{display:none}',
-  '.dshwv-comboname{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:5px 8px}',
+  '.dshwv-comboname{width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:5px 8px}',
   '.dshwv-comboexpr{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap;min-height:30px}',
   '.dshwv-comboexprchk{margin:0;flex:0 0 auto}',
   '.dshwv-comboexprname{flex:1 1 58px;min-width:50px;white-space:nowrap}',
   '.dshwv-comboexprbox{width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;border:1.5px dashed rgba(32,49,112,.45);border-radius:6px;background-color:rgba(32,49,112,.04);background-position:center;background-repeat:no-repeat;background-size:contain;cursor:pointer;display:flex;align-items:center;justify-content:center;color:rgba(32,49,112,.5);font-size:12px;line-height:1;user-select:none;-webkit-user-select:none;overflow:hidden}',
-  '.dshwv-comboexprbox:hover{border-color:#203170}',
+  '.dshwv-comboexprbox:hover{border-color:#5b46b2}',
   '.dshwv-comboexprbox.dshwv-comboexprbox-has{border-style:solid;border-color:rgba(32,49,112,.25)}',
   '.dshwv-comboexprbox.dshwv-comboexprbox-has .dshwv-comboexprplus{display:none}',
-  '.dshwv-comboexpremoji{width:112px;flex:0 0 112px;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 6px}',
+  '.dshwv-comboexpremoji{width:112px;flex:0 0 112px;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 6px}',
   '.dshwv-comboframe{position:relative}',
-  '.dshwv-comboframebtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:5px 8px;cursor:pointer;text-align:left}',
+  '.dshwv-comboframebtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:5px 8px;cursor:pointer;text-align:left}',
   '.dshwv-comboframebtn:hover{background:rgba(32,49,112,.06)}',
   '.dshwv-comboframelabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.dshwv-comboframecaret{flex:0 0 auto;font-size:9px;opacity:.65}',
@@ -2033,18 +2033,18 @@ var css = [
   '.dshwv-comboframemenu.dshwv-comboframeopen{display:block}',
   '.dshwv-comboframeitem{display:flex;align-items:center;gap:4px;padding:2px;border-radius:6px}',
   '.dshwv-comboframeitem:hover{background:rgba(32,49,112,.06)}',
-  '.dshwv-comboframepick{flex:1;min-width:0;border:none;background:transparent;color:#203170;font-size:12px;text-align:left;padding:4px 6px;cursor:pointer;border-radius:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.dshwv-comboframepick{flex:1;min-width:0;border:none;background:transparent;color:#5b46b2;font-size:12px;text-align:left;padding:4px 6px;cursor:pointer;border-radius:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.dshwv-comboframepick.dshwv-comboframepick-on{font-weight:600;background:rgba(32,49,112,.1)}',
-  '.dshwv-comboframeedit{flex:0 0 auto;border:1px solid rgba(32,49,112,.3);border-radius:5px;background:#fff;color:#203170;font-size:11px;padding:2px 6px;cursor:pointer}',
+  '.dshwv-comboframeedit{flex:0 0 auto;border:1px solid rgba(32,49,112,.3);border-radius:5px;background:#fff;color:#5b46b2;font-size:11px;padding:2px 6px;cursor:pointer}',
   '.dshwv-comboframeedit:hover{background:rgba(32,49,112,.08)}',
-  '.dshwv-comboframenew{margin-top:3px;border:1px dashed rgba(32,49,112,.4);border-radius:6px;background:transparent;color:#203170;font-size:12px;padding:5px 6px;cursor:pointer;width:100%;text-align:left;box-sizing:border-box}',
+  '.dshwv-comboframenew{margin-top:3px;border:1px dashed rgba(32,49,112,.4);border-radius:6px;background:transparent;color:#5b46b2;font-size:12px;padding:5px 6px;cursor:pointer;width:100%;text-align:left;box-sizing:border-box}',
   '.dshwv-comboframenew:hover{background:rgba(32,49,112,.06)}',
   // v0.23：预览舞台固定 420×280 逻辑尺寸（世界坐标按 fit 缩放），不依赖 clientWidth，拖拽与绘制坐标一致
   '.dshwv-combopv{position:relative;flex:none;width:100%;height:clamp(180px,33vh,254px);box-sizing:border-box;border-radius:10px;overflow:hidden;background:radial-gradient(#d9dfef .9px,transparent 1px) 0 0/12px 12px,#f6f8fc;border:1px solid #dbe1f0;touch-action:none;user-select:none;cursor:grab}',
   '.dshwv-comboright .dshwv-pvline,.dshwv-comborange-row{display:flex;align-items:center;gap:7px;flex:none;font-size:12px;line-height:20px;min-width:0}',
   '.dshwv-comborange-row{justify-content:space-between}.dshwv-comboright .dshwv-askq{margin:0;border-radius:50%;corner-shape:round}.dshwv-pvtitle{font-size:13px;font-weight:600}',
-  '.dshwv-comboright .dshwv-pvscale{background:#f2f4f9;border-radius:8px;padding:8px 10px}.dshwv-pvscale input{flex:1;min-width:0;width:0;margin:0 3px;accent-color:#203170;cursor:pointer}.dshwv-pvscale output{font-variant-numeric:tabular-nums;text-align:right;width:36px}',
-  '.dshwv-comboright .dshwv-comboreset,.dshwv-comboright .dshwv-pvback{background:none;color:#203170;border:0;padding:3px 5px;font-size:12px;border-radius:5px;cursor:pointer}.dshwv-comboright .dshwv-comboreset:hover,.dshwv-comboright .dshwv-pvback:hover{background:#e5eafa}',
+  '.dshwv-comboright .dshwv-pvscale{background:#f2f4f9;border-radius:8px;padding:8px 10px}.dshwv-pvscale input{flex:1;min-width:0;width:0;margin:0 3px;accent-color:#5b46b2;cursor:pointer}.dshwv-pvscale output{font-variant-numeric:tabular-nums;text-align:right;width:36px}',
+  '.dshwv-comboright .dshwv-comboreset,.dshwv-comboright .dshwv-pvback{background:none;color:#5b46b2;border:0;padding:3px 5px;font-size:12px;border-radius:5px;cursor:pointer}.dshwv-comboright .dshwv-comboreset:hover,.dshwv-comboright .dshwv-pvback:hover{background:#e5eafa}',
   '.dshwv-comboright .dshwv-combonums{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;flex:none}.dshwv-comboright .dshwv-combonum{width:100%;min-width:0;text-align:center;height:26px;font-variant-numeric:tabular-nums}',
   '.dshwv-comboright .dshwv-pvedge{padding:9px 2px 0;border-top:1px solid #dce1ee}.dshwv-comboright .dshwv-pvinsets label{white-space:nowrap;min-width:0}.dshwv-comboright .dshwv-pvinsets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;flex:none}',
   '.dshwv-comboright .dshwv-pvback{width:23px;height:23px;align-items:center;justify-content:center}.dshwv-pvback::before{content:"";display:block;width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg)}',
@@ -2057,27 +2057,27 @@ var css = [
   '.dshwv-combopv-pop{position:absolute;cursor:grab;touch-action:none}',
   '.dshwv-combopv-pop svg{width:100%!important;height:100%!important;display:block}',
   '.dshwv-combonums{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}',
-  '.dshwv-combonum{width:78px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:3px 6px}',
+  '.dshwv-combonum{width:78px;box-sizing:border-box;border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:3px 6px}',
   '.dshwv-combohint{font-size:11px;color:rgba(32,49,112,.62);line-height:1.55}',
   '.dshwv-combobtns{display:flex;justify-content:flex-end;gap:8px;padding:9px 14px;border-top:1px solid rgba(32,49,112,.12);flex:0 0 auto}',
-  '.dshwv-combobtn{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#203170;font-size:12px;padding:5px 14px;cursor:pointer}',
+  '.dshwv-combobtn{border:1px solid rgba(32,49,112,.4);border-radius:6px;background:#fff;color:#5b46b2;font-size:12px;padding:5px 14px;cursor:pointer}',
   '.dshwv-combobtn:hover{background:rgba(32,49,112,.08)}',
-  '.dshwv-combobtn-ok{background:#203170;color:#fff;border-color:#203170}',
+  '.dshwv-combobtn-ok{background:#5b46b2;color:#fff;border-color:#5b46b2}',
   '.dshwv-combobtn-ok:hover{background:#2f4488}',
   '.dshwv-combobtn:disabled{opacity:.5;cursor:default}',
   // ===== v0.24：角色独立音效小节 + 状态表情粒子 =====
   '.dshwv-comboa-row{margin-top:3px}',
   '.dshwv-comboa-chk{display:flex;align-items:center;gap:3px;flex:0 0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap}',
   '.dshwv-comboa-chk input{margin:0}',
-  '.dshwv-comboa-sel{flex:1 1 108px;min-width:86px;max-width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.38);border-radius:6px;background:#fff;color:#203170;font-size:11px;padding:3px 4px}',
-  '.dshwv-comboa-vol{flex:0 0 68px;width:68px;min-width:0;height:18px;accent-color:#203170}',
+  '.dshwv-comboa-sel{flex:1 1 108px;min-width:86px;max-width:100%;box-sizing:border-box;border:1px solid rgba(32,49,112,.38);border-radius:6px;background:#fff;color:#5b46b2;font-size:11px;padding:3px 4px}',
+  '.dshwv-comboa-vol{flex:0 0 68px;width:68px;min-width:0;height:18px;accent-color:#5b46b2}',
   '.dshwv-comboa-pct{flex:0 0 36px;width:36px;text-align:right;font-size:11px;color:rgba(32,49,112,.7);font-variant-numeric:tabular-nums}',
   '.dshwv-comboa-row input:disabled,.dshwv-comboa-row select:disabled{opacity:.55}',
   // ===== v0.25：角色编辑菜单重排（图1/图2/图3）=====
   '.dshwv-comborolepickrow{display:flex;align-items:center;gap:8px}',
   '.dshwv-comborolepickrow .dshwv-combolabel{margin:0;flex:0 0 auto}',
-  '.dshwv-comborolepick{flex:1 1 auto;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:6px;background:rgba(32,49,112,.04);color:#203170;font-size:13px;padding:6px 8px;cursor:pointer}',
-  '.dshwv-combonewbtn{flex:0 0 auto;border:1px solid #203170;border-radius:6px;background:#203170;color:#fff;font-size:12px;padding:6px 12px;cursor:pointer}',
+  '.dshwv-comborolepick{flex:1 1 auto;min-width:0;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:6px;background:rgba(32,49,112,.04);color:#5b46b2;font-size:13px;padding:6px 8px;cursor:pointer}',
+  '.dshwv-combonewbtn{flex:0 0 auto;border:1px solid #5b46b2;border-radius:6px;background:#5b46b2;color:#fff;font-size:12px;padding:6px 12px;cursor:pointer}',
   '.dshwv-combonewbtn:hover{background:#2f4488}',
   '.dshwv-combotop{display:flex;align-items:center;gap:9px;min-height:116px}',
   '.dshwv-combodiv{flex:0 0 1px;align-self:stretch;background:rgba(32,49,112,.22)}',
@@ -2085,7 +2085,7 @@ var css = [
   '.dshwv-combofieldrow{display:flex;align-items:center;gap:8px}',
   '.dshwv-combofieldrow>.dshwv-combolabel{flex:0 0 auto;margin:0;white-space:nowrap}',
   '.dshwv-combofieldrow>.dshwv-combolabel:after{content:"："}',
-  '.dshwv-combofieldrow .dshwv-comboframebtn{background:rgba(32,49,112,.08);border:1px solid rgba(32,49,112,.4);border-radius:6px;color:#203170;height:24px;min-width:0;flex:1;text-align:center;font-size:12px;cursor:pointer}',
+  '.dshwv-combofieldrow .dshwv-comboframebtn{background:rgba(32,49,112,.08);border:1px solid rgba(32,49,112,.4);border-radius:6px;color:#5b46b2;height:24px;min-width:0;flex:1;text-align:center;font-size:12px;cursor:pointer}',
   '.dshwv-comboframelabel{flex:1;text-align:center}',
   '.dshwv-comboname{text-align:center;height:24px;font-size:12px}',
   '.dshwv-combopartopt .dshwv-custwrap{flex:0 0 90px;width:90px}',
@@ -2100,16 +2100,16 @@ var css = [
   '@media(max-width:440px){.dshwv-combocard .dshwv-combolabel{font-size:12px}.dshwv-combotop{gap:6px}.dshwv-combotop .dshwv-comborole{width:20vw;height:20vw}}',
   '.dshwv-comboqlevel{height:24px;opacity:1;overflow:hidden;transition:height .24s ease,margin-top .24s ease,opacity .2s ease}',
   '.dshwv-comboqlevel[aria-hidden=true]{height:0;margin-top:-5px;opacity:0;pointer-events:none}',
-  '.dshwv-comboqlevel input{flex:1;min-width:0;width:0;accent-color:#203170}',
+  '.dshwv-comboqlevel input{flex:1;min-width:0;width:0;accent-color:#5b46b2}',
   '.dshwv-comboqvalue{font-size:12px;min-width:26px;text-align:right;font-variant-numeric:tabular-nums}',
-  '.dshwv-combotop .dshwv-comborole{width:min(100px,25vw);height:min(100px,25vw);flex:none;border:2px dashed #47568a;color:#203170;background-color:white;font-size:34px}',
+  '.dshwv-combotop .dshwv-comborole{width:min(100px,25vw);height:min(100px,25vw);flex:none;border:2px dashed #47568a;color:#5b46b2;background-color:white;font-size:34px}',
   '.dshwv-comborolepickrow{background:#f4f5f9;border-radius:8px;padding:5px 8px}',
   '.dshwv-comboleft>.dshwv-combopvbtn{flex:none}',
   '.dshwv-combocard .dshwv-combobtns{justify-content:center;gap:14px;border-top-color:#8997bd}',
   '.dshwv-combocard .dshwv-combocancel{background:white;border:1px solid #8997bd}',
   '.dshwv-combofieldrow .dshwv-comboname{flex:1 1 auto;min-width:0}',
   '.dshwv-combofieldrow .dshwv-comboframe{flex:1 1 auto;min-width:0}',
-  '.dshwv-combopvbtn{width:100%;box-sizing:border-box;border:none;border-radius:6px;background:#203170;color:#fff;font-size:12px;padding:7px 10px;cursor:pointer;text-align:center}',
+  '.dshwv-combopvbtn{width:100%;box-sizing:border-box;border:none;border-radius:6px;background:#5b46b2;color:#fff;font-size:12px;padding:7px 10px;cursor:pointer;text-align:center}',
   '.dshwv-combopvbtn:hover{background:#2f4488}',
   '.dshwv-comboroleimg{display:none;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}',
   '.dshwv-combosecbody{display:flex;flex-direction:column;gap:5px}',
@@ -2132,7 +2132,7 @@ var css = [
   '.dshwv-combopartrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;padding:0 0 5px;border-bottom:1px dashed rgba(32,49,112,.14);margin-bottom:2px}',
   '.dshwv-combopartlab{font-weight:600;flex:0 0 auto}',
   '.dshwv-combopartopt{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}',
-  '.dshwv-combopartsel{height:24px;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:5px;background:#fff;color:#203170;font-size:11.5px;padding:0 4px;cursor:pointer}',
+  '.dshwv-combopartsel{height:24px;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:5px;background:#fff;color:#5b46b2;font-size:11.5px;padding:0 4px;cursor:pointer}',
   '.dshwv-comboparthint{color:rgba(32,49,112,.6);font-size:10.5px;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
   '.dshwv-comboexprgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}',
   '.dshwv-comboexprgrid .dshwv-comboexpr{display:flex;align-items:center;gap:4px;font-size:11.5px;min-height:28px;min-width:0;min-height:28px}',
@@ -2146,20 +2146,20 @@ var css = [
   // v0.25b（用户 8）：「无操作 [N] 分钟」—— 描述宽度不受固定宽度限制；数字输入去掉上下箭头、居中
   '.dshwv-comboexprgrid .dshwv-comboexprname.dshwv-comboexprname-idle{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;gap:3px;overflow:visible;-webkit-mask-image:none;mask-image:none;white-space:nowrap}',
   // v0.26（用户 2）：默认只容纳一位数字（1ch + 3px），位数多了由 JS 按长度自适应（最多 3 位）
-  '.dshwv-comboidlemin{width:calc(1ch + 3px);min-width:0;box-sizing:border-box;border:none;border-bottom:1px solid rgba(32,49,112,.5);background:transparent;color:#203170;font:inherit;font-size:11.5px;text-align:center;padding:0 1px;margin:0;outline:none;-moz-appearance:textfield;-webkit-appearance:none;appearance:textfield}',
+  '.dshwv-comboidlemin{width:calc(1ch + 3px);min-width:0;box-sizing:border-box;border:none;border-bottom:1px solid rgba(32,49,112,.5);background:transparent;color:#5b46b2;font:inherit;font-size:11.5px;text-align:center;padding:0 1px;margin:0;outline:none;-moz-appearance:textfield;-webkit-appearance:none;appearance:textfield}',
   '.dshwv-comboidlemin::-webkit-outer-spin-button,.dshwv-comboidlemin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
-  '.dshwv-comboidlemin:focus{border-bottom-color:#203170}',
+  '.dshwv-comboidlemin:focus{border-bottom-color:#5b46b2}',
   '.dshwv-combotags{flex:1 1 56px;min-width:48px;max-width:100%;min-height:26px;box-sizing:border-box;border:1px solid rgba(32,49,112,.35);border-radius:6px;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:2px 4px;cursor:text}',
-  '.dshwv-combotag{display:inline-flex;align-items:center;gap:2px;max-width:100%;background:#203170;color:#fff;border-radius:4px;padding:1px 4px;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.dshwv-combotag{display:inline-flex;align-items:center;gap:2px;max-width:100%;background:#5b46b2;color:#fff;border-radius:4px;padding:1px 4px;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
   '.dshwv-combotagx{border:none;background:transparent;color:rgba(255,255,255,.82);font-size:10px;line-height:1;cursor:pointer;padding:0 0 0 1px}',
   '.dshwv-combotagx:hover{color:#fff}',
-  '.dshwv-combotags input.dshwv-comboexpremoji{flex:1 1 40px;min-width:32px;width:auto;flex-basis:auto;box-sizing:border-box;border:none;background:transparent;padding:1px 2px;font-size:11.5px;color:#203170;outline:none}',
+  '.dshwv-combotags input.dshwv-comboexpremoji{flex:1 1 40px;min-width:32px;width:auto;flex-basis:auto;box-sizing:border-box;border:none;background:transparent;padding:1px 2px;font-size:11.5px;color:#5b46b2;outline:none}',
   '.dshwv-comboa-row{display:flex;flex-direction:column;gap:4px;font-size:12px;padding:2px 0 6px;border-bottom:1px dashed rgba(32,49,112,.14)}',
   '.dshwv-comboa-top .dshwv-comboa-chk{flex:0 0 126px}',
   '.dshwv-comboa-top{display:flex;align-items:center;gap:6px;min-width:0}',
   '.dshwv-comboa-volrow{display:flex;align-items:center;gap:8px;font-size:11.5px}',
   '.dshwv-comboa-volrow .dshwv-comboa-vol{flex:1 1 auto;width:auto;min-width:0}',
-  '.dshwv-comboa-play{flex:0 0 auto;border:none;background:transparent;color:#203170;font-size:13px;cursor:pointer;padding:2px 4px;line-height:1}',
+  '.dshwv-comboa-play{flex:0 0 auto;border:none;background:transparent;color:#5b46b2;font-size:13px;cursor:pointer;padding:2px 4px;line-height:1}',
   '.dshwv-comboa-play:hover{opacity:.7}',
   '.dshwv-comboa-row:last-child{border-bottom:none;padding-bottom:2px}',
   '.dshwv-combopv-ov{position:absolute;pointer-events:none;box-sizing:border-box;border-radius:4px}',
@@ -2169,7 +2169,7 @@ var css = [
   '.dshwv-combopv-ovpop .dshwv-combopv-ovlab{background:rgba(194,112,26,.78)}',
   '.dshwv-comborangetoggle{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;cursor:pointer;user-select:none;-webkit-user-select:none}',
   '.dshwv-comborangetoggle input{margin:0}',
-  '.dshwv-comboexprchk,.dshwv-comboa-chkin,.dshwv-combolayerrad,.dshwv-comborangechk{accent-color:#203170}',
+  '.dshwv-comboexprchk,.dshwv-comboa-chkin,.dshwv-combolayerrad,.dshwv-comborangechk{accent-color:#5b46b2}',
   // v0.25：粒子层级（随角色保存，默认 both=角色上下层均浮现）—— front 在角色/泡泡上层，back 在角色下层（root z=9999）
   '.dshwv-emoji-p{position:fixed;z-index:9998;pointer-events:none;font-size:18px;line-height:1;user-select:none;-webkit-user-select:none;animation:dshwvEmojiFloat 1.5s ease-out both}',
   '.dshwv-emoji-p.dshwv-emoji-p-front{z-index:10000}',
@@ -2639,7 +2639,7 @@ function dshwCustSel(sel, opts) {
     if (!dshwConnected(menu)) dshwBodyAppend(menu)
     dshwDropOpen(menu, btn)
     // 可选底部参照元素:展开高度不超过该元素的上缘(内部滚动),用于
-    // 主菜单内“任务结束音效”等下拉,避免列表盖住底部「小鲸鱼记账」按钮
+    // 主菜单内“任务结束音效”等下拉,避免列表盖住底部「星辉猫娘记账」按钮
     if (opts && typeof opts.bottom === 'function') {
       try {
         var bEl = opts.bottom()
@@ -2656,11 +2656,11 @@ function dshwCustSel(sel, opts) {
   sync()
   return { sync: sync, refresh: function () { fill(); sync() }, btn: btn, wrap: wrap }
 }
-// 用量:小鲸鱼记账为唯一记账方式;「用量记录」按钮打开历史用量子面板
+// 用量:星辉猫娘记账为唯一记账方式;「用量记录」按钮打开历史用量子面板
 var usageRecBtn = document.createElement('button')
 usageRecBtn.type = 'button'
 usageRecBtn.className = 'dshwv-roleimport'
-usageRecBtn.textContent = '- = 小鲸鱼记账 = -'
+usageRecBtn.textContent = '- = 星辉猫娘记账 = -'
 usageRecBtn.title = '查看今日/近7天/全部消费记录'
 usageRecBtn.addEventListener('click', function (e) {
   e.stopPropagation()
@@ -3280,7 +3280,7 @@ rowMod.appendChild(modOpenBtn)
 var taskEndRowHost = document.createElement('div')
 taskEndRowHost.appendChild(taskEndSel)
 taskEndDrop = dshwCustSel(taskEndSel, {
-  // 菜单态:下拉高度不越过底部「小鲸鱼记账」按钮;窗口态(remind mask 存在)不做这个限制
+  // 菜单态:下拉高度不越过底部「星辉猫娘记账」按钮;窗口态(remind mask 存在)不做这个限制
   bottom: function () { return window.__dshwRemindMask ? null : usageNavRow },
   scrollNames: true,
   isPinned: taskEndIsPinned,
@@ -3307,12 +3307,12 @@ snapCustomBtn.title = '自定义吸附点开关、各吸附点范围与比例翻
 snapCustomBtn.addEventListener('click', function (e) { e.stopPropagation(); openSnapModal() })
 rowSnap.appendChild(snapRowLabel)
 rowSnap.appendChild(snapCustomBtn)
-// —— 隐藏菜单按钮:开启后右键/长按小鲸鱼可唤出菜单(位置与按钮唤出一致) ——
+// —— 隐藏菜单按钮:开启后右键/长按星辉猫娘可唤出菜单(位置与按钮唤出一致) ——
 var menuHideToggle = document.createElement('input')
 menuHideToggle.type = 'checkbox'
 menuHideToggle.className = 'dshwv-check'
 menuHideToggle.checked = false
-menuHideToggle.title = '启用后隐藏挂件上的菜单按钮;电脑端右键、手机端长按小鲸鱼可唤出菜单(位置不变)'
+menuHideToggle.title = '启用后隐藏挂件上的菜单按钮;电脑端右键、手机端长按星辉猫娘可唤出菜单(位置不变)'
 menuHideToggle.addEventListener('change', function () { setMenuBtnHide(menuHideToggle.checked) })
 var rowHide = menuRow()
 rowHide.appendChild(menuLabel('隐藏菜单按钮'))
@@ -3443,7 +3443,7 @@ while (menuBox.firstChild) menuRootView.appendChild(menuBox.firstChild)
 menuBox.appendChild(menuRootView)
 // ===== v0.13（用户要求）：主菜单 = 「独立窗口」（对齐 bongo 的 .dsnw-menu / .dsnw-menu-head）=====
 // 顶部加可拖动标题栏：菜单脱离挂件单独拖动；整块菜单夹在视口安全区内（safeTop 以下），
-// 挂件在最上面时不再把菜单顶出 DSH 界面；每次打开先按挂件位置自动落位，拖动后本次打开期间保持用户位置
+// 挂件在最上面时不再把菜单顶出 Antigravity 界面；每次打开先按挂件位置自动落位，拖动后本次打开期间保持用户位置
 // （关闭/重开回到自动落位，与 bongo openMenu 重置 menuLeft/menuTop 一致）。
 var MENU_SAFE_TOP = 56
 var menuUserLeft = null
@@ -3457,7 +3457,7 @@ menuHead.className = 'dshwv-menuhead'
 menuHead.title = '按住这里拖动菜单'
 var menuHeadTitle = document.createElement('span')
 menuHeadTitle.className = 'dshwv-menuhead-title'
-menuHeadTitle.textContent = '小鲸鱼余额挂件'
+menuHeadTitle.textContent = '星辉猫娘额度挂件'
 menuHead.appendChild(menuHeadTitle)
 if (window.whalePet) {
   var desktopHomeBtn = document.createElement('button')
@@ -3550,6 +3550,8 @@ usageNavRow.style.marginTop = '10px'
 usageNavRow.style.marginBottom = '0'
 usageRecBtn.style.width = '100%'
 usageNavRow.appendChild(usageRecBtn)
+usageNavRow.style.display = 'none'
+usagePanel.style.display = 'none'
 menuBox.appendChild(usageNavRow)
 if (window.whalePet) {
   menuBox.classList.add('dshwv-desktop-menu')
@@ -3559,7 +3561,7 @@ if (window.whalePet) {
     if (!e.target.closest('button,input,select,a,[role="button"],.dshwv-menu-row')) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    dshwvToast('请将桌宠拖回 DSH 后，在 DSH 内修改','no')
+    dshwvToast('请将桌宠拖回 Antigravity 后，在 Antigravity 内修改','no')
   },true)
 }
 // v790：版本小字挂在菜单最后（在"最下方按钮 ↔ 菜单底边"那段空隙里居中，见 .dshwv-ver 的注释）
@@ -4133,7 +4135,7 @@ function slideMenuPage(panel, enter) {
 }
 function setUsageNavBtn(inUsage) {
   try {
-    usageRecBtn.textContent = inUsage ? '‹ 返回' : '- = 小鲸鱼记账 = -'
+    usageRecBtn.textContent = inUsage ? '‹ 返回' : '- = 星辉猫娘记账 = -'
     usageRecBtn.title = inUsage ? '返回主菜单' : '查看今日/近7天/全部消费记录'
   } catch (err) {}
 }
@@ -4308,7 +4310,7 @@ function aboutDiagText(d) {
   var L = []
   try {
     var p = d && d.plugin || {}, b = d && d.build || {}, r = d && d.runtime || {}
-    L.push('小鲸鱼挂件诊断信息')
+    L.push('星辉猫娘挂件诊断信息')
     L.push('版本: ' + (p.label || p.version || '?') + '（' + aboutChannelLabel(p.channel) + '）')
     L.push('客户端: ' + aboutClientKind())
     L.push('宿主文件: ' + (b.host && b.host.path || '?') + ' · ' + aboutFmtBytes(b.host && b.host.bytes) + ' · ' + aboutFmtTime(b.host && b.host.mtime))
@@ -4412,9 +4414,9 @@ function aboutRender() {
   var isDev = p.channel === 'dev'
   var isBeta = p.channel === 'beta'
   var dshVer = aboutDshVersion(r)
-  // 顶行：标题 + 刷新图标（v803：挪到「小鲸鱼挂件」**右侧**）+ 版号徽标 + 通道徽标 + 客户端徽标
+  // 顶行：标题 + 刷新图标（v803：挪到「星辉猫娘挂件」**右侧**）+ 版号徽标 + 通道徽标 + 客户端徽标
   var h = aboutEl('div', 'dshwv-about-h')
-  h.appendChild(aboutEl('span', 'dshwv-about-name', '小鲸鱼挂件'))
+  h.appendChild(aboutEl('span', 'dshwv-about-name', '星辉猫娘挂件'))
   // v799：刷新按钮是小圆形箭头图标（就是 DSH 那个刷新图标：圆环缺口在右上 + 实心小箭头）。
   //   用内联 SVG 画，比字体符号稳（不受字体影响），颜色跟面板走。
   var refreshBtn = aboutEl('button', 'dshwv-about-refresh')
@@ -4514,10 +4516,10 @@ function aboutRender() {
   row('安装包', p.packageVersion ? p.packageVersion + (same ? ' · 与宿主一致' : ' · 与宿主不一致') : '未知',
     '安装包 ' + (p.packageVersion || '?') + ' · 宿主 ' + (p.version || '?'),
     !p.packageVersion ? '' : same ? 'dshwv-about-ok' : 'dshwv-about-bad')
-  row('当前模式', window.whalePet ? '桌面挂件' : 'DSH 内嵌', window.whalePet ? '桌面挂件' : 'DSH 内嵌')
+  row('当前模式', window.whalePet ? '桌面挂件' : 'Antigravity 内嵌', window.whalePet ? '桌面挂件' : 'Antigravity 内嵌')
   if (d.catalog) {
     var info = d.catalog.templates + ' 个模板 · ' + d.catalog.local + ' 个本地模型'
-    row('小鲸鱼记账', info, '小鲸鱼记账 · ' + info)
+    /* 已移除星辉猫娘记账行 */
   }
   if (d.mods && d.mods.length) {
     secStart('MOD 开关')
@@ -4716,7 +4718,7 @@ function buildUsageSubShell() {
   // 居中小标题
   var subTitle = document.createElement('div')
   subTitle.className = 'dshwv-usage-subtitle'
-  subTitle.textContent = '- = 小鲸鱼记账 = -'
+  subTitle.textContent = '- = 星辉猫娘记账 = -'
   usagePanel.appendChild(subTitle)
   // 预警与预算设置区(静态)
   buildUsageSettingsArea()
@@ -4725,7 +4727,7 @@ function buildUsageSubShell() {
   usagePanel.appendChild(usageMainEl)
 }
 // ===== v0.7：统一的「泡泡自动关闭」控件（所有泡泡内容编辑窗口标题正下方） =====
-// 覆盖：时段切换 / 提前提示 / 打开DSH后提示 / 每轮消耗 / 提问 / 授权 / 余额预警 / 今日预算
+// 覆盖：时段切换 / 提前提示 / 打开DSH后提示 / 每轮消耗 / 提问 / 授权 / 周额度预警 / 今日预算
 //       （usageAlertBudgetEditor 的 8 个模式）以及自定义泡泡 W2 完整编辑器。
 // 语义：勾选 = 到设定时间自动关闭；取消勾选 = 常驻（不自动关闭，输入置灰并显示 0 / 0）。
 //       开启时至少 1 秒（0 分 0 秒无效，保存时夹到 ≥1 秒）；从关闭切到开启且当前值为 0 时恢复该类型默认值。
@@ -4760,7 +4762,7 @@ function dshwvAutoCloseRow(state, key, opts) {
   if (!state.on) state.sec = 0
   var row = document.createElement('div')
   row.className = 'dshwv-autoclose'
-  row.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:2px 0 6px;font-size:12px;color:#203170'
+  row.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:2px 0 6px;font-size:12px;color:#5b46b2'
   var ck = document.createElement('input')
   ck.type = 'checkbox'
   ck.className = 'dshwv-check'
@@ -4862,14 +4864,14 @@ function dshwvAutoCloseRow(state, key, opts) {
 // 标题问号只显示当前提示的触发时机及额外占位符。
 function usageEditorIntroText(key) {
   var intro = {
-    alert: '余额 ≤ 设定阈值时显示余额预警泡泡。触发条件在下方设置。',
+    alert: '余额 ≤ 设定阈值时显示周额度预警泡泡。触发条件在下方设置。',
     budget: '今日已用 ≥ 预算阈值时显示今日预算泡泡。触发条件在下方设置。',
     cost: '每轮对话结束后，泡泡会显示这一轮的消耗。',
     question: 'DSH 等待你回答提问时显示此泡泡。',
     approval: 'DSH 等待你批准授权时显示此泡泡。',
     periodSwitch: '峰谷时段切换时显示此泡泡。',
     periodAdvance: '距离下一次时段切换还剩设定的分钟数时显示此泡泡。',
-    periodOpen: '每次打开 DSH 后，时段提示泡泡只显示一次。'
+    periodOpen: '每次打开 Antigravity 后，时段提示泡泡只显示一次。'
   }
   return (intro[key] || '编辑此提示的泡泡内容。') + '从可选模块中添加内容，拖动模块即可排序或并排显示。'
 }
@@ -4953,7 +4955,7 @@ function dshwvPlaceholderRow(items) {
       cp.setAttribute('aria-label', '复制占位符 ' + it.token)
       cp.title = '复制 ' + it.token
       // 无边框按钮：透明底、无边框、仅显示「复制」图标（两个叠放的圆角方框）
-      cp.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;margin:0;border:0;background:transparent;color:#203170;cursor:pointer;opacity:.65;flex:0 0 auto;appearance:none;-webkit-appearance:none;font:inherit'
+      cp.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;margin:0;border:0;background:transparent;color:#5b46b2;cursor:pointer;opacity:.65;flex:0 0 auto;appearance:none;-webkit-appearance:none;font:inherit'
       cp.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"></rect><path d="M10.5 3.6V2.9A1.4 1.4 0 0 0 9.1 1.5H3.4A1.4 1.4 0 0 0 2 2.9v5.7a1.4 1.4 0 0 0 1.4 1.4h.7"></path></svg>'
       cp.addEventListener('mouseenter', function () { try { cp.style.opacity = '1' } catch (err) {} })
       cp.addEventListener('mouseleave', function () { try { cp.style.opacity = '.65' } catch (err) {} })
@@ -6014,7 +6016,7 @@ function openSoundSettingsPanel() {
       } catch (err) {}
     }
     // ===== v0.6：时段切换提示（小节位置：授权提示之后、点按角色关闭提示气泡之前）=====
-    // 折叠头 [✓] = 整个小节总开关（默认开）；内部三项：切换提示 / 提前提示 / 打开dsh后提示。
+    // 折叠头 [✓] = 整个小节总开关（默认开）；内部三项：切换提示 / 提前提示 / 打开 Antigravity 后提示。
     var ptEnt = sndEntry('时段切换提示', ptBuf.on, function (b) {
       ptBuf.on = !!b
       try { refreshSummaries() } catch (err) {}
@@ -6043,7 +6045,7 @@ function openSoundSettingsPanel() {
       ck.type = 'checkbox'
       ck.className = 'dshwv-check'
       ck.checked = cfg.on === true
-      ck.title = kind === 'open' ? '打开 DSH 后是否提示一次' : '是否用泡泡提示'
+      ck.title = kind === 'open' ? '打开 Antigravity 后是否提示一次' : '是否用泡泡提示'
       ck.addEventListener('change', function () {
         cfg.on = !!ck.checked
         try { refreshSummaries() } catch (err) {}
@@ -6058,7 +6060,7 @@ function openSoundSettingsPanel() {
         ? '编辑时段切换提示的泡泡内容（可插入「下一时段名称」「峰谷时段」等模块）'
         : (kind === 'advance'
           ? '编辑提前提示的泡泡内容（{minutes}=提前分钟数；可插入「下一时段名称」等模块）'
-          : '编辑打开 DSH 后提示的内容（可插入「峰谷时段」「下一时段名称」等模块）')
+          : '编辑打开 Antigravity 后提示的内容（可插入「峰谷时段」「下一时段名称」等模块）')
       btn.addEventListener('click', function (e) {
         e.stopPropagation()
         try {
@@ -6147,14 +6149,14 @@ function openSoundSettingsPanel() {
     var ptSep2 = document.createElement('div')
     ptSep2.style.cssText = 'height:1px;background:rgba(32,49,112,.18);margin:8px 6px'
     ptEnt.body.appendChild(ptSep2)
-    // 3) 打开dsh后提示
-    ptUI.openOn = ptBubbleRow('打开dsh后提示', ptBuf.open, 'open')
+    // 3) 打开 Antigravity 后提示
+    ptUI.openOn = ptBubbleRow('打开 Antigravity 后提示', ptBuf.open, 'open')
     try { refreshSummaries() } catch (err) {}
     // v777（用户要求）：「取消/恢复默认/保存」上面一行 —— 与「自定义泡泡」窗口的
     // 「点按角色推进泡泡队列」同款排版（[✓] + 标签 + ? 圈圈），说明收进 ? 圈圈里（复用 v647 的 dshwvAskDot）。
     var clockEnt = sndEntry('网络时间校准', !usageSet || usageSet.networkClock !== false, paintClock)
     var clockInfo = document.createElement('div')
-    clockInfo.style.cssText = 'padding:5px 6px 6px 0;color:#203170;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.8'
+    clockInfo.style.cssText = 'padding:5px 6px 6px 0;color:#5b46b2;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.8'
     var clockStatus = document.createElement('div')
     var clockRow = document.createElement('div')
     clockRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:5px'
@@ -6183,7 +6185,7 @@ function openSoundSettingsPanel() {
       var bj = new Date((on ? businessNow() : Date.now())+28800000).toISOString().slice(11,19)
       var age = valid ? Math.floor((c.ageMs + clockTickMs()-c.tick)/60000) : 0
       clockStatus.textContent = '北京时间  ' + bj + '  ·  ' + (valid ?
-        (c.source === 'balance' ? 'DeepSeek 余额接口' : 'DeepSeek 独立校时') + '  ·  ' + (age ? age + ' 分钟前' : '刚刚') : label)
+        (c.source === 'balance' ? 'Antigravity 周额度接口' : 'DeepSeek 独立校时') + '  ·  ' + (age ? age + ' 分钟前' : '刚刚') : label)
       extraClock.disabled = !on
       clockCheck.disabled = !on || checkingClock
     }
@@ -6216,7 +6218,7 @@ function openSoundSettingsPanel() {
     waitCharRow.style.alignItems = 'center'
     waitCharRow.style.flexWrap = 'nowrap'
     waitCharRow.style.gap = '4px 6px'
-    waitCharRow.style.color = '#203170'
+    waitCharRow.style.color = '#5b46b2'
     waitCharRow.style.marginTop = '8px'
     // v777c（2026-09-27 追加要求）：
     //   ① 与上面那几行（入口行 `dshwvFoldEntry`，如「授权提示」）的复选框**左对齐** —— 入口行是
@@ -6229,7 +6231,7 @@ function openSoundSettingsPanel() {
     var waitCharAsk = dshwvAskDot(
       '等待提问 / 授权的提示气泡：<b>默认点气泡就能收起来</b>（点一下收起，同一条挂起不会再自动弹回；' +
       '你回答或批准之后、或下一次新的提问 / 授权到来时，照常冒泡并响铃）。<br><br>' +
-      '打开下面这个开关后，<b>点角色（鲸鱼）也能收掉提示气泡</b> —— 和「自定义泡泡」里的' +
+      '打开下面这个开关后，<b>点角色（星辉猫娘）也能收掉提示气泡</b> —— 和「自定义泡泡」里的' +
       '「点按角色推进泡泡队列」是同一类手感。<br><br>默认关闭。'
     )
     // v777b（2026-09-27 追加要求）：? 圈圈放到**文字后面**，并把与文字的间距收紧 ——
@@ -6255,6 +6257,12 @@ function openSoundSettingsPanel() {
     waitCharLab.textContent = '点按角色关闭提示气泡'
     waitCharRow.appendChild(waitCharLab)
     waitCharRow.appendChild(waitCharAsk)
+    try {
+      if (ptEnt && ptEnt.row) ptEnt.row.style.display = 'none'
+      if (ptEnt && ptEnt.body) ptEnt.body.style.display = 'none'
+      if (clockEnt && clockEnt.row) clockEnt.row.style.display = 'none'
+      if (clockEnt && clockEnt.body) clockEnt.body.style.display = 'none'
+    } catch (eHide) {}
     card.appendChild(waitCharRow)
     var refreshTipRow = document.createElement('div')
     refreshTipRow.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:nowrap;margin-left:auto'
@@ -6269,7 +6277,8 @@ function openSoundSettingsPanel() {
     refreshTipLabel.textContent = '自动刷新提示'
     refreshTipRow.appendChild(refreshTipChk)
     refreshTipRow.appendChild(refreshTipLabel)
-    refreshTipRow.appendChild(dshwvAskDot('自动刷新发现余额变化时弹出气泡。关闭后仍会更新余额，不影响手动刷新、每轮消耗和余额预警。'))
+    refreshTipRow.appendChild(dshwvAskDot('自动刷新发现余额变化时弹出气泡。关闭后仍会更新余额，不影响手动刷新、每轮消耗和周额度预警。'))
+    refreshTipRow.style.display = 'none'
     waitCharRow.appendChild(refreshTipRow)
 
     var btns = document.createElement('div')
@@ -6391,7 +6400,7 @@ function usageAlertBudgetEditor(key, onSave, localCfg, modelId) {
         ? ('编辑 ' + (waitKind === 'approval' ? '授权' : '提问') + '提示内容')
         : (isPeriod
           ? ('编辑 ' + (periodKind === 'switch' ? '时段切换' : (periodKind === 'advance' ? '提前' : '打开DSH后')) + '提示内容')
-          : ('编辑 ' + (isAlert ? '余额预警' : '今日预算') + '提醒内容')))
+          : ('编辑 ' + (isAlert ? '周额度预警' : '今日预算') + '提醒内容')))
     var helpBtn = dshwvAskDot(function () { return usageEditorHelp(key, !!localCfg) })
     helpBtn.setAttribute('aria-label', '查看提示说明和额外可用占位符')
     title.classList.add('dshwv-editor-title')
@@ -6414,12 +6423,12 @@ function usageAlertBudgetEditor(key, onSave, localCfg, modelId) {
       var acPSec = Math.round(Number(cfg.ttlSec) || 0)
       acState = { on: acPOn, sec: acPOn ? (acPSec > 0 ? acPSec : acDef.sec) : 0 }
     } else {
-      // 余额预警 / 今日预算：autoClose + ttlSec（旧配置缺 ttlSec 时按默认 6 秒）
+      // 周额度预警 / 今日预算：autoClose + ttlSec（旧配置缺 ttlSec 时按默认 6 秒）
       var acROn = cfg.autoClose !== false
       var acRSec = Math.round(Number(cfg.ttlSec) || 0)
       acState = { on: acROn, sec: acROn ? (acRSec > 0 ? acRSec : acDef.sec) : 0 }
     }
-    // 触发条件控件(启用 + 阈值):仅余额预警 / 今日预算；其它模式不创建。
+    // 触发条件控件(启用 + 阈值):仅周额度预警 / 今日预算；其它模式不创建。
     var chk = null
     var numInp = null
     if (!isCost && !isWait && !isPeriod) {
@@ -6444,7 +6453,7 @@ function usageAlertBudgetEditor(key, onSave, localCfg, modelId) {
       condBox.style.gap = '6px 14px'
       condBox.style.textAlign = 'left'
       condBox.style.fontSize = '12px'
-      condBox.style.color = '#203170'
+      condBox.style.color = '#5b46b2'
       function segCond() {
         var s = document.createElement('span')
         s.style.display = 'inline-flex'
@@ -6749,7 +6758,7 @@ function usageAlertBudgetEditor(key, onSave, localCfg, modelId) {
     // 包装 renderBubblePv:列表/预览后,鲸鱼预览里的占位符用实际值实时替换
     // ({below} 余额阈值 / {amount} 预算阈值 / {cost} 本轮消耗金额 / {session} 当前对话名)
     var renderPvSuper = bkRenderPv
-    // ===== v858（用户反馈：余额预警的实时预览不刷新，拖模块也不变）=====
+    // ===== v858（用户反馈：周额度预警的实时预览不刷新，拖模块也不变）=====
     // 原来这里**只**依赖"renderBubblePv 被调用"这一条链，任何一处异常/漏调都表现为预览冻住。
     // 现在改成：这个窗口自己抓一个"必然会被调用"的入口 ——
     //   ① 卡片上所有交互（点击/拖动结束/放下/输入/选择）都冒泡到一个统一刷新（去抖）；
@@ -7249,7 +7258,7 @@ function openApiModelPanel(modelId) {
     card.style.textAlign = 'left'
     var title = document.createElement('div')
     title.className = 'dshwv-bubtitle'
-    title.style.cssText = 'font-size:16px;font-weight:700;text-align:left;color:#203170;margin:0 5px 5px'
+    title.style.cssText = 'font-size:16px;font-weight:700;text-align:left;color:#5b46b2;margin:0 5px 5px'
     title.textContent = isNew ? '新增模型' : ('模型设置 · ' + (m.name || m.id))
     card.appendChild(title)
     var status = document.createElement('div')
@@ -7289,7 +7298,7 @@ function openApiModelPanel(modelId) {
     var curSel = apiSelectEl([['CNY', '人民币 ¥'], ['USD', '美元 $']], isNew ? 'USD' : m.currency)
     // 密钥
     var keyRefInp = apiTextInput(isNew ? '' : m.keyRef, '凭据名，例如 OPENROUTER_API_KEY')
-    keyRefInp.title = '写入 DSH 官方凭据（.credentials.yaml）时使用的名字'
+    keyRefInp.title = '写入 Antigravity凭据（.credentials.yaml）时使用的名字'
     if (m && m.builtin) keyRefInp.disabled = true
     var keyInp = document.createElement('input')
     keyInp.type = 'password'
@@ -7460,7 +7469,7 @@ function openApiModelPanel(modelId) {
     var identity = group()
     identity.style.padding = '0 10px'
     var matchRow = field(identity,'事件匹配',matchInp,function(){
-      return tplSel.value === 'local' ? '填写 DSH 对话实际使用的完整模型 ID。可用逗号分隔多个 ID。Ollama 和 LM Studio 会自动识别。自建渠道可填「渠道 ID::完整模型 ID」，例如 home::qwen3:8b。' : tip
+      return tplSel.value === 'local' ? '填写 Antigravity 对话实际使用的完整模型 ID。可用逗号分隔多个 ID。Ollama 和 LM Studio 会自动识别。自建渠道可填「渠道 ID::完整模型 ID」，例如 home::qwen3:8b。' : tip
     },'模型关键字，用逗号分隔')
     var requestFold = section('请求设置','')
     var requestHost = requestFold.body
@@ -7855,8 +7864,8 @@ function buildUsageSettingsArea() {
     usagePanel.appendChild(row)
     info.textContent = stateFn()
   }
-  // —— 模型（自定义 API）：余额预警 / 今日预算 都移进各个模型自己的子菜单 ——
-  // 与菜单里其它设置行同款（.dshwv-audiorow 自带 color:#203170，不额外设字体/颜色）
+  // —— 模型（自定义 API）：周额度预警 / 今日预算 都移进各个模型自己的子菜单 ——
+  // 与菜单里其它设置行同款（.dshwv-audiorow 自带 color:#5b46b2，不额外设字体/颜色）
   var secRow = document.createElement('div')
   secRow.className = 'dshwv-audiorow'
   // .dshwv-audiorow 默认 margin 是 0 0 10px，而下面各模型行是 5px 0，
@@ -7973,7 +7982,7 @@ function buildUsageSettingsArea() {
   // 右侧滚动条再靠右一点（减小面板右内边距）
   try { usagePanel.style.paddingRight = '6px' } catch (err) {}
 }
-// 某个模型的子菜单：余额预警 / 今日预算（各自独立）+ 密钥/接口入口
+// 某个模型的子菜单：周额度预警 / 今日预算（各自独立）+ 密钥/接口入口
 // —— 手动额度编辑器（订阅 / 资源包：厂商没有额度接口，已用值手填）——
 // 注意：保存后不重开子菜单（v697 起），所以没有 after 回调参数
 function openModelQuotaEditor(modelId) {
@@ -8248,7 +8257,7 @@ function openApiModelMenu(modelId) {
       return r
     }
     if (m.provider === 'local') localTurnSection(card,m,ms)
-    else rowOf('余额预警', function () {
+    else rowOf('周额度预警', function () {
       var a = ms.alert
       if (!a || !a.on) return '已关闭'
       return '余额 ≤ ' + apiFmtMoney(a.below,thresholdCurrency(a,m)) + ' 时提醒'
@@ -8266,11 +8275,11 @@ function openApiModelMenu(modelId) {
       toggleRow.className = 'dshwv-audiorow'
       var showPlan = document.createElement('input')
       showPlan.type = 'checkbox'
-      showPlan.style.accentColor = '#203170'
+      showPlan.style.accentColor = '#5b46b2'
       showPlan.checked = showVendorPlan(m)
       toggleRow.appendChild(showPlan)
       var caption = document.createElement('span')
-      caption.textContent = '在小鲸鱼记账中显示厂商额度'
+      caption.textContent = '在星辉猫娘记账中显示厂商额度'
       toggleRow.appendChild(caption)
       card.appendChild(toggleRow)
       if (m.plan && m.plan.ok) card.appendChild(vendorPlanList(m))
@@ -8336,7 +8345,7 @@ function openApiModelMenu(modelId) {
       pTxt = m.provider === 'local' ? '默认参考 DeepSeek Flash 峰谷价' : '未设置（沿用内置价目表）→ 在「密钥 / 接口」里填写'
     }
     readonlyRow(m.provider === 'local' ? '参考单价' : '单价', pTxt)
-    // 「已观测消费」= DeepSeek 账户口径（余额观测），只在内置项的设置里显示，与下面的「余额校正」配套。
+    // 「已观测消费」= Antigravity 账号口径（余额观测），只在内置项的设置里显示，与下面的「余额校正」配套。
     if (apiCanAdjustBalance(m)) {
       var acc = m.accounting || null
       var accAmt = (acc && typeof acc.amount === 'number') ? acc.amount : m.todayUsage
@@ -8465,7 +8474,7 @@ function openBalanceAdjustment(modelId) {
   if (!apiCanAdjustBalance(apiModelById(modelId)) || accountingMask) return
   var adjustmentUrl = dshwUrl('balance-adjustments.json?modelId=' + encodeURIComponent(modelId))
   closeApiModelPanel()
-  // 与「额度」「余额预警 / 今日预算」等窗口共用同一套骨架与样式：
+  // 与「额度」「周额度预警 / 今日预算」等窗口共用同一套骨架与样式：
   // dshwv-usage-mask + dshwv-usage-card + dshwv-bubtitle/bubhint + apiPanelRow/apiTextInput + dshwv-bubbtns
   var mask = document.createElement('div')
   mask.className = 'dshwv-usage-mask'
@@ -8489,7 +8498,7 @@ function openBalanceAdjustment(modelId) {
   var introduction = document.createElement('div')
   introduction.className = 'dshwv-bubhint'
   introduction.style.cssText = 'margin:0 0 8px;white-space:normal;line-height:1.6;text-align:left'
-  introduction.textContent = '核对统计区间内的全部到账后，重新计算本地消费。此操作不会充值，也不会改变 DeepSeek 账户余额。'
+  introduction.textContent = '核对统计区间内的全部到账后，重新计算本地消费。此操作不会充值，也不会改变 Antigravity 账号余额。'
   body.appendChild(introduction)
   var dates = apiSelectEl([], '')
   body.appendChild(apiPanelRow('日期', dates))
@@ -8516,11 +8525,11 @@ function openBalanceAdjustment(modelId) {
   body.appendChild(debitsHint)
   var preview = document.createElement('div')
   preview.className = 'dshwv-bubhint'
-  preview.style.cssText = 'margin:0 0 8px;white-space:normal;line-height:1.6;text-align:left;font-weight:700;color:#203170'
+  preview.style.cssText = 'margin:0 0 8px;white-space:normal;line-height:1.6;text-align:left;font-weight:700;color:#5b46b2'
   preview.setAttribute('aria-live', 'polite')
   body.appendChild(preview)
   var confirmRow = document.createElement('label')
-  confirmRow.style.cssText = 'display:flex;gap:6px;align-items:flex-start;flex:1;min-width:0;font-size:12px;color:#203170;cursor:pointer;line-height:1.5'
+  confirmRow.style.cssText = 'display:flex;gap:6px;align-items:flex-start;flex:1;min-width:0;font-size:12px;color:#5b46b2;cursor:pointer;line-height:1.5'
   var confirm = document.createElement('input')
   confirm.type = 'checkbox'
   confirm.style.marginTop = '1px'
@@ -8699,7 +8708,7 @@ function fillUsagePanel(d) {
   var todayModels = today.models || []
   var hasEvToday = todayModels.length > 0
   // ① 本机模型费用（所有模型的本地会话估算）
-  // 「已观测消费」是 DeepSeek 账户口径（余额观测），已移到 小鲸鱼记账 → DeepSeek（内置）→ 设置 里，
+  // 「已观测消费」是 Antigravity 账号口径（余额观测），已移到 星辉猫娘记账 → DeepSeek（内置）→ 设置 里，
   // 与「余额校正」放在一起，避免在这里被误读成"全模型合计"。
   var modelTitle = uSectionTitle('本机模型费用', estimateText(today.modelTotal, today.modelCurrency, today.currency))
   // 标题与下方模型列表之间不再画分隔线（列表本身有边框，够了）
@@ -8776,12 +8785,12 @@ usageMoreMask.appendChild(usageMoreCard)
 usageMoreMask.addEventListener('click', function (e) { if (e.target === usageMoreMask) closeUsageRecordsWindow() })
 dshwBodyAppend(usageMoreMask)
 function openUsageRecordsWindow() {
-  usageMoreCard.innerHTML = '<div style="padding:10px;color:#203170">加载中…</div>'
+  usageMoreCard.innerHTML = '<div style="padding:10px;color:#5b46b2">加载中…</div>'
   dshwFadeShow(usageMoreMask)
   fetch(USAGE_REC_URL, { cache: 'no-store' })
     .then(function (r) { return r.json() })
     .then(function (d) { fillUsageRecordsWindow(d) })
-    .catch(function () { usageMoreCard.innerHTML = '<div style="padding:10px;color:#203170">加载失败</div>' })
+    .catch(function () { usageMoreCard.innerHTML = '<div style="padding:10px;color:#5b46b2">加载失败</div>' })
 }
 function closeUsageRecordsWindow() { dshwFadeHide(usageMoreMask, function () { usageMoreMask.style.display = 'none' }) }
 // ===== v767：通用「入口行 + 可折叠体」组件（提示与音效设置面板 / 资源管理窗口共用）=====
@@ -8843,7 +8852,7 @@ function dshwvFoldEntry(host, labelText, opts) {
   rowEl.appendChild(sp)
   var sum = document.createElement('span')
   sum.style.fontSize = '11px'
-  sum.style.color = '#203170'
+  sum.style.color = '#5b46b2'
   sum.style.opacity = '.7'
   sum.style.whiteSpace = 'nowrap'
   sum.style.overflow = 'hidden'
@@ -9037,7 +9046,7 @@ function resManagerRender() {
     var wrap = document.createElement('div')
     wrap.className = 'dshwv-reswrap'
     card.appendChild(wrap)
-    wrap.innerHTML = '<div style="padding:8px 6px;color:#203170">加载中…</div>'
+    wrap.innerHTML = '<div style="padding:8px 6px;color:#5b46b2">加载中…</div>'
     // 并发拉取三类资源(角色图/泡泡图/音频),归入“图片 / 音频”两组渲染
     var roles = []
     var bubbleImgs = []
@@ -9063,7 +9072,7 @@ function resManagerRender() {
 function resDelRole(id) {
   var r = null
   for (var i = 0; i < roleList.length; i++) if (roleList[i].id === id) { r = roleList[i]; break }
-  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认小鲸鱼。', function () {
+  showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认星辉猫娘。', function () {
     try {
       fetch(dshwUrl('role-delete.json'), {
         method: 'POST',
@@ -9228,7 +9237,7 @@ function resRenderData(wrap, roles, bubbleImgs, audio) {
     }
   } catch (err) {}
 }
-// —— 余额预警 / 今日预算(弹窗提示;内容可编辑) ——
+// —— 周额度预警 / 今日预算(弹窗提示;内容可编辑) ——
 var usageAlertBelowFired = false // 低于阈值已弹过;恢复高于后复位
 var usageBudgetFiredKey = null // 当日预算已弹标记
 function usageTodayKeyStr() {
@@ -9255,7 +9264,7 @@ function usageRemindDefaultLines(isAlert) {
     { type: 'text', text: '啦，再花要变成穷光蛋啦...', size: 6, bold: true, row: 1 },
   ]
 }
-// —— 每轮消耗提示内容(v720):与余额预警/预算共用同一套模块化提醒内容;金额占位符 {cost} ——
+// —— 每轮消耗提示内容(v720):与周额度预警/预算共用同一套模块化提醒内容;金额占位符 {cost} ——
 // 默认 = 冻结的当前生效快照(与 host usageSettingsDefaults().turnCost 逐字段一致)
 function usageTurnCostDefaultLines() {
   return [
@@ -9412,7 +9421,7 @@ function usagePeriodNorm(raw) {
   })
   return out
 }
-// 占位替换:{below} 余额预警阈值 / {amount} 今日预算阈值 / {cost} 本轮消耗金额
+// 占位替换:{below} 周额度预警阈值 / {amount} 今日预算阈值 / {cost} 本轮消耗金额
 function usageFillText(txt, below, amount, cost, session, extra) {
   var x = extra || {}
   var symbol = currencySymbol(x.currency)
@@ -9532,7 +9541,7 @@ function compareReminder(value, source, cfg, m, kind) {
     var key = (m && m.id || 'deepseek') + ':' + source + ':' + target
     if (!apiBudgetUnitWarned[key]) {
       apiBudgetUnitWarned[key] = true
-      dshwvToast('⚠ ' + kind + '币种不同，已跳过跨币种比较<br>请在小鲸鱼记账中选择相同币种或填写美元汇率')
+      dshwvToast('⚠ ' + kind + '币种不同，已跳过跨币种比较<br>请在星辉猫娘记账中选择相同币种或填写美元汇率')
     }
   }
   return converted
@@ -9548,7 +9557,7 @@ function checkModelReminders(m, settings, balance, wallet, used, usedCur) {
   var a = settings.alert, b = settings.budget
   var below = Number(a && a.below)
   var key = id + ':' + wallet + ':' + thresholdCurrency(a,m) + ':' + below
-  var bal = a && a.on ? compareReminder(balance,wallet,a,m,'余额预警') : null
+  var bal = a && a.on ? compareReminder(balance,wallet,a,m,'周额度预警') : null
   if (!m && builtinAlertKey && builtinAlertKey !== key) {
     usageAlertBelowFired = false
     usageWithdrawAlert()
@@ -9558,7 +9567,7 @@ function checkModelReminders(m, settings, balance, wallet, used, usedCur) {
     if (!(m ? apiAlertFired[key] : usageAlertBelowFired)) {
       if (m) apiAlertFired[key] = true
       else usageAlertBelowFired = true
-      showUsagePopup(title + '余额预警', usageRemindLinesOf(a,true), below, null, 2, a, id)
+      showUsagePopup(title + '周额度预警', usageRemindLinesOf(a,true), below, null, 2, a, id)
     }
   } else if (balance != null && (bal == null || bal > below)) {
     if (m) delete apiAlertFired[key]
@@ -9671,7 +9680,7 @@ function usageAlertModsResolved(mods, below, amount, cost, session, extra) {
   } catch (err) {}
   return out
 }
-// content:字符串(单段)或提醒行数组;rank:1=今日预算 2=余额预警(仅用于桌面交接识别类型);cfg 用于自动关闭时长
+// content:字符串(单段)或提醒行数组;rank:1=今日预算 2=周额度预警(仅用于桌面交接识别类型);cfg 用于自动关闭时长
 function showUsagePopup(title, content, below, amount, rank, cfg, modelId, details) {
   try {
     var extra = details || {currency:thresholdCurrency(cfg, modelId && apiModelById(modelId))}
@@ -9751,7 +9760,7 @@ function showPeriodTipBubble(kind, extra) {
     if (cfg.on === false) return false
     var lines = usagePeriodLinesOf(cfg, kind)
     var mods = usageAlertModsResolved(lines, null, null, null, null, extra || {})
-    var title = kind === 'switch' ? '时段切换提示' : (kind === 'advance' ? '提前提示' : '打开dsh后提示')
+    var title = kind === 'switch' ? '时段切换提示' : (kind === 'advance' ? '提前提示' : '打开 Antigravity 后提示')
     if (whaleSysPush({
       kind: 'alert',
       period: kind, extra: extra,
@@ -9852,7 +9861,7 @@ function periodTipTick() {
       periodTipReady = true
       periodTipLastPeak = curPeak
       periodTipBoundary = next
-      // 打开 DSH 后提示：每次页面加载/挂载只弹一次，默认关
+      // 打开 Antigravity 后提示：每次页面加载/挂载只弹一次，默认关
       if (!window.whalePet && pt.on !== false && pt.open && pt.open.on === true) {
         var openInfo = { period: curPeak ? '高峰' : '空闲', time: periodTimeLabel(next) }
         showPeriodTipBubble('open', openInfo)
@@ -9896,7 +9905,7 @@ function periodTipTick() {
     }
   } catch (err) {}
 }
-var USAGE_PALETTE = ['#203170', '#e0433f', '#2fa24c', '#b060c8', '#e89a2e', '#3aa6c8', '#d06a8a', '#7a8b2f', '#6a6ad0', '#c84a8a']
+var USAGE_PALETTE = ['#5b46b2', '#e0433f', '#2fa24c', '#b060c8', '#e89a2e', '#3aa6c8', '#d06a8a', '#7a8b2f', '#6a6ad0', '#c84a8a']
 // 统计一组天数里的模型合计(输入 days:[{models:[{model,cost}]}])
 // v776（issue #163）：换/删 API key 后，宿主按密钥指纹分本记账（换 key = 换一本）。
 // 界面侧给一句说明：否则旧账本的日期看起来像"丢了"（数据其实一直在 .dshw-usage.json 里）。
@@ -10054,7 +10063,7 @@ function usageDrawBarChart(body, secTitle, days, opts) {
       var x = padL + step * k + (step - bw) / 2
       var y = padT + ih - h
       var kToday = !!(todayKey && String(days[k].date || '') === todayKey)
-      g.fillStyle = k === hoverIdx ? '#e0433f' : (kToday ? '#2fa44c' : '#203170')
+      g.fillStyle = k === hoverIdx ? '#e0433f' : (kToday ? '#2fa44c' : '#5b46b2')
       if (k === hoverIdx) { g.globalAlpha = 0.9 }
       if (h > 0) { g.fillRect(x, y, bw, h) } else { g.fillStyle = 'rgba(32,49,112,.25)'; g.fillRect(x, padT + ih - 3, bw, 3) }
       g.globalAlpha = 1
@@ -11044,41 +11053,20 @@ function bubbleDefaultFirstModules() {
 
   {
     "type": "balance",
-    "size": 10,
+    "view": "bar",
+    "size": 6,
     "bold": true,
-    "rgb": "galaxy",
-    "color": "#9395eb",
+    "color": "#6247b8",
     "tpl": "周额度 {weekly_pct}%",
     "row": 1
   },
   {
     "type": "today",
+    "view": "bar",
     "size": 4,
-    "color": "#d38cec",
-    "tpl": "周重置 {weekly_reset} · 5h {five_h_pct}% ({five_h_reset})",
+    "color": "#7c5ce0",
+    "tpl": "5h {five_h_pct}% · {five_h_reset}",
     "row": 2
-  },
-  {
-    "type": "peak",
-    "size": 3,
-    "bold": true,
-    "peakColor": "#ffffff",
-    "offColor": "#ffffff",
-    "peakBgRgb": "rouge",
-    "offBgRgb": "galaxy",
-    "peakStyle": "mini",
-    "tpl": "{status}",
-    "row": 3
-  },
-  {
-    "type": "peak",
-    "size": 3,
-    "bold": true,
-    "peakColor": "#e4447c",
-    "offColor": "#9395eb",
-    "peakStyle": "count",
-    "tpl": "{countdown}",
-    "row": 3
   }
 
   ]
@@ -11091,41 +11079,20 @@ var BUBBLE_DEFAULT_ITEMS = [
     "modules": [
       {
         "type": "balance",
-        "size": 10,
+        "view": "bar",
+        "size": 6,
         "bold": true,
-        "rgb": "galaxy",
-        "color": "#9395eb",
+        "color": "#6247b8",
         "tpl": "周额度 {weekly_pct}%",
         "row": 1
       },
       {
         "type": "today",
+        "view": "bar",
         "size": 4,
-        "color": "#d38cec",
-        "tpl": "周重置 {weekly_reset} · 5h {five_h_pct}% ({five_h_reset})",
+        "color": "#7c5ce0",
+        "tpl": "5h {five_h_pct}% · {five_h_reset}",
         "row": 2
-      },
-      {
-        "type": "peak",
-        "size": 3,
-        "bold": true,
-        "peakColor": "#ffffff",
-        "offColor": "#ffffff",
-        "peakBgRgb": "rouge",
-        "offBgRgb": "galaxy",
-        "peakStyle": "mini",
-        "tpl": "{status}",
-        "row": 3
-      },
-      {
-        "type": "peak",
-        "size": 3,
-        "bold": true,
-        "peakColor": "#e4447c",
-        "offColor": "#9395eb",
-        "peakStyle": "count",
-        "tpl": "{countdown}",
-        "row": 3
       }
     ],
     "durationMs": 6000
@@ -11136,6 +11103,7 @@ var BUBBLE_DEFAULT_ITEMS = [
       {
         "type": "random",
         "size": 8,
+        "color": "#6247b8",
         "lineExpressions": false,
         "lines": [
           {
@@ -12193,11 +12161,11 @@ function bubbleDefaultModules(kind) {
 }
 function bubbleModuleSummary(m) {
   m = m || {}
-  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('余额·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度'
+  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('额度·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度（条形）'
   // v782：赠金 / 充值余额（均为内置数值模块，无 modelId）；v787 按用户要求改显示文案
   if (m.type === 'bonus') return '赠金'
   if (m.type === 'recharge') return '充值余额'
-  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度与重置'
+  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度（条形）'
   if (bubbleStat(m.type)) return bubbleStat(m.type).label
   if (m.type === 'session') return '对话名' + (Number(m.len) > 0 ? '(保留 ' + Math.round(Number(m.len)) + ' 字)' : '(不截断)')
   if (m.type === 'quota') return '额度·' + ((apiModelById(m.modelId) || {}).name || m.modelId)
@@ -12219,11 +12187,11 @@ function bubbleModuleListLabel(m) {
   if (m.type === 'random') return m.name || '随机语句/图片' // 只显示模块名,不展示内部句子
   if (m.type === 'subscription') return '额度订阅 · '+((apiModelById(m.modelId)||{}).name || '选择模型')+' '+(subscriptionWindow(m).label || '')
   if (m.type === 'token') return 'token以及用量·' + bubbleTokenLabelOf(m)
-  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('余额·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度'
+  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('额度·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度（条形）'
   // v782：赠金 / 充值余额（v787 改显示文案）
   if (m.type === 'bonus') return '赠金'
   if (m.type === 'recharge') return '充值余额'
-  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度与重置'
+  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度（条形）'
   if (bubbleStat(m.type)) return bubbleStat(m.type).label
   if (m.type === 'session') return '对话名' + (Number(m.len) > 0 ? '(保留 ' + Math.round(Number(m.len)) + ' 字)' : '(不截断)')
   if (m.type === 'quota') return '额度·' + ((apiModelById(m.modelId) || {}).name || m.modelId)
@@ -12411,10 +12379,10 @@ function bubbleRowZone(rowEl, ev) {
   } catch (err) { return '' }
 }
 function bubbleDropShadow(zone) {
-  if (zone === 'before') return '0 -3px 0 #203170'
-  if (zone === 'after') return '0 3px 0 #203170'
-  if (zone === 'pairL') return 'inset 3px 0 0 #203170'
-  if (zone === 'pairR') return 'inset -3px 0 0 #203170'
+  if (zone === 'before') return '0 -3px 0 #5b46b2'
+  if (zone === 'after') return '0 3px 0 #5b46b2'
+  if (zone === 'pairL') return 'inset 3px 0 0 #5b46b2'
+  if (zone === 'pairR') return 'inset -3px 0 0 #5b46b2'
   return ''
 }
 function bubbleDropApply(to, ev) {
@@ -13180,7 +13148,7 @@ function qColorSelectBuild(current, onPick, opts) {
   opts = opts || {}
   var allowNone = !!opts.allowNone
   var oLabel = opts.label || '颜色'
-  var oHex = opts.defaultHex || '#203170'
+  var oHex = opts.defaultHex || '#5b46b2'
   var oText = opts.defaultText || '默认'
   var row = qRow()
   row.appendChild(qLabel(oLabel))
@@ -13423,7 +13391,7 @@ function openQuickTextEditor(m, anchorBtn, pool) {
       tx.value = m.tpl = draft
     }
     var models = subscriptionModels().map(function (v) { return [v.id,v.name] })
-    if (!models.some(function (v) { return v[0] === m.modelId })) models.unshift(['',models.length ? '请选择模型' : '请先在小鲸鱼记账设置订阅额度'])
+    if (!models.some(function (v) { return v[0] === m.modelId })) models.unshift(['',models.length ? '请选择模型' : '请先在星辉猫娘记账设置订阅额度'])
     selectRow('模型','支持厂商订阅额度或已启用自设额度的模型。没有数据时显示双横线或斜纹。',models,
       models.some(function (v) { return v[0] === m.modelId }) ? m.modelId : '',function (v) {
         m.modelId = v
@@ -13475,7 +13443,7 @@ function openQuickTextEditor(m, anchorBtn, pool) {
   var cc = qColorSelectBuild(curColor, function (v) { onPick(v) }, {defaultText:'↺'})
   grpT.appendChild(cc.row)
   function onPick(v) {
-    if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#203170' }
+    if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#5b46b2' }
     else { m.rgb = v; m.color = '' }
     cc.sync(v === 'solid' ? 'solid' : v, m.color, function (hex) { m.color = hex; changed() })
     changed()
@@ -13490,7 +13458,7 @@ function openQuickTextEditor(m, anchorBtn, pool) {
   }, { label: '底色', defaultHex: '#dbe4f5', defaultText: '↺', allowNone: true })
   grpT.appendChild(bgt.row)
   box.appendChild(grpT)
-  cc.sync(curColor, effective.color || '#203170', function (hex) { m.color = hex; changed() })
+  cc.sync(curColor, effective.color || '#5b46b2', function (hex) { m.color = hex; changed() })
   bgt.sync(bgCurT, effective.bg || '#dbe4f5', function (hex) { m.bg = hex; changed() })
   qEditActions(box,m,refresh,pool ? pool.remove : function () {
     var rows = bubblePvRowModel()
@@ -13676,7 +13644,7 @@ function openQuickModuleEditor(m, anchorBtn) {
     grp2.className = 'dshwv-peakrow'
     var curC = m.rgb ? m.rgb : 'solid'
     var ccA = qColorSelectBuild(curC, function (v) {
-      if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#203170' }
+      if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#5b46b2' }
       else { m.rgb = v; m.color = '' }
       ccA.sync(v === 'solid' ? 'solid' : v, m.color, function (hex) { m.color = hex; changed() })
       changed()
@@ -13692,7 +13660,7 @@ function openQuickModuleEditor(m, anchorBtn) {
     }, { label: '底色', defaultHex: '#dbe4f5', defaultText: '默认', allowNone: true })
     grp2.appendChild(bgcA.row)
     box.appendChild(grp2)
-    ccA.sync(curC, m.color || '#203170', function (hex) { m.color = hex; changed() })
+    ccA.sync(curC, m.color || '#5b46b2', function (hex) { m.color = hex; changed() })
     bgcA.sync(bgCur, m.bg || '#dbe4f5', function (hex) { m.bg = hex; changed() })
   }
   // 位置:预览框上方
@@ -14555,7 +14523,7 @@ frameLibRow.className = 'dshwv-bubsec'
 // v824 曾经在这里加 `position:relative` 想让下拉"别开在屏幕外"；**v826 起不再需要**：
 //   下拉已改成**浮层**（挂 body + fixed，见 frameMenuSetOpen()）⇒ 它既不会开在屏幕外，
 //   也不会再把「自定义泡泡」卡片撑长（用户反馈：展开下拉会把整个菜单拉长）。
-frameLibRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170;border-top:1px solid rgba(32,49,112,.22);margin-top:8px;padding-top:8px'
+frameLibRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#5b46b2;border-top:1px solid rgba(32,49,112,.22);margin-top:8px;padding-top:8px'
 var frameLibBtn = document.createElement('button')
 frameLibBtn.type = 'button'
 // ⚠️ 锚点标记类（dshwv-frameanchor）：浮层的"点别处就收"要豁免锚点自身，否则点它会被先收掉再被 click 重开
@@ -14880,7 +14848,7 @@ bubbleTapAdvRow.style.display = 'flex'
 bubbleTapAdvRow.style.alignItems = 'center'
 bubbleTapAdvRow.style.flexWrap = 'wrap'
 bubbleTapAdvRow.style.gap = '4px 6px'
-bubbleTapAdvRow.style.color = '#203170'
+bubbleTapAdvRow.style.color = '#5b46b2'
 var bubbleTapAdvChk = document.createElement('input')
 bubbleTapAdvChk.type = 'checkbox'
 bubbleTapAdvChk.className = 'dshwv-check'
@@ -14971,7 +14939,7 @@ bubbleItemCard.appendChild(bubblePalEl)
 var frameStepRow = document.createElement('div')
 frameStepRow.className = 'dshwv-bubsec'
 // v824 曾在这里加 `position:relative`；**v826 起不需要**：下拉已改成浮层（见 frameMenuSetOpen()）
-frameStepRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#203170'
+frameStepRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#5b46b2'
 var frameStepBtn = document.createElement('button')
 frameStepBtn.type = 'button'
 // v849（用户要求）：与「自定义泡泡」里的框下拉同款 —— 文字居中、▾ 右对齐（两层结构）
@@ -14998,13 +14966,13 @@ function frameStepCurrent() {
   return id ? frameById(id) : null
 }
 // ===== v851（第 4 条）：系统泡泡各自的"泡泡框" =====
-// 覆盖：每轮消耗(cost) / 余额预警(alert) / 今日预算(budget) / 提问与授权(wait)。
+// 覆盖：每轮消耗(cost) / 周额度预警(alert) / 今日预算(budget) / 提问与授权(wait)。
 // 落点：usageSet 里各自配置的 `frameId`（宿主 writeUsageSettings() 是**逐键 Object.assign**、
 //   没有字段白名单 ⇒ 新字段直接透传落盘，**不需要改宿主、也不用重启**）。
 function sysFrameIdOf(kind) {
   try {
     var u = usageSet || {}
-    // 队列项自己带的优先（自定义 API 模型的余额预警/今日预算框就存在模型配置里 ⇒ 由推送方带过来）
+    // 队列项自己带的优先（自定义 API 模型的周额度预警/今日预算框就存在模型配置里 ⇒ 由推送方带过来）
     if (whaleSysItem && whaleSysItem.kind === kind && typeof whaleSysItem.frameId === 'string') return whaleSysItem.frameId
     if (kind === 'cost') return String(((u.turnCost || {}).frameId) || '')
     if (kind === 'alert') return String(((u.alert || {}).frameId) || '')
@@ -15293,7 +15261,7 @@ function bubbleColorEdit(container, getCss, setCss, label) {
         inp.value = '#' + ((1 << 24) + (a[0] << 16) + (a[1] << 8) + a[2]).toString(16).slice(1)
         return
       }
-      inp.value = '#203170'
+      inp.value = '#5b46b2'
     } catch (err) {}
   }
   inp.addEventListener('input', function () { setCss(inp.value) })
@@ -16134,7 +16102,7 @@ function renderModuleEditor() {
     inp.style.borderRadius = '6px'
     inp.style.padding = '3px 6px'
     inp.style.fontSize = '12px'
-    inp.style.color = '#203170'
+    inp.style.color = '#5b46b2'
     inp.style.background = '#fff'
     inp.value = m.type === 'token' ? tokenEditorTemplate(m) : m.tpl || ''
     function hintOf() {
@@ -16669,13 +16637,13 @@ function renderModuleEditor() {
   // 颜色(峰谷的通用色省略:高峰/空闲色已在顶部各自设置)
   if (!isPeak) {
     var w3cc = qColorSelectBuild(m.rgb ? m.rgb : 'solid', function (v) {
-      if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#203170' }
+      if (v === 'solid') { m.rgb = ''; if (!m.color) m.color = '#5b46b2' }
       else { m.rgb = v; m.color = '' }
       var mode2 = v === 'solid' ? 'solid' : v
       w3cc.sync(mode2, m.color, function (hex) { m.color = hex })
     })
     moduleBodyEl.appendChild(w3cc.row)
-    w3cc.sync(m.rgb ? m.rgb : 'solid', m.color || '#203170', function (hex) { m.color = hex })
+    w3cc.sync(m.rgb ? m.rgb : 'solid', m.color || '#5b46b2', function (hex) { m.color = hex })
   }
   if (!isPeak) {
     // 文字底色(默认无;纯色或跑马灯)。峰谷/倒计时不在此设:两状态各自有「高峰底色/空闲底色」
@@ -16731,7 +16699,7 @@ function closeModuleEditor(saved) {
     if (saved && moduleEditRef) {
       if (poolUploading(moduleEditRef)) return
       if (!randomPoolValid(moduleEditRef)) { dshwvToast('请补全或删除空白条目，并为图片选择素材','err'); return }
-      if (moduleColorEl) moduleEditRef.color = moduleColorEl.value === '#203170' && !moduleEditRef.color ? '' : moduleColorEl.value
+      if (moduleColorEl) moduleEditRef.color = moduleColorEl.value === '#5b46b2' && !moduleEditRef.color ? '' : moduleColorEl.value
       if (moduleSizeEl) moduleEditRef.size = Math.max(1, Math.min(50, Math.round(Number(moduleSizeEl.value) || 6)))
       if (moduleEditRef.type === 'image' && !moduleEditRef.imgId) {
         // 未选图不允许保存
@@ -17491,7 +17459,7 @@ audioCropName.type = 'text'
 audioCropName.maxLength = 30
 audioCropName.placeholder = '音频片段名称'
 audioCropName.title = '裁剪后片段的名称（可改名，留空用源文件名）'
-audioCropName.style.cssText = 'width:min(60%,240px);flex:0 1 auto;margin:0;text-align:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 6px;font-size:12px;color:#203170;background:#fff;box-sizing:border-box'
+audioCropName.style.cssText = 'width:min(60%,240px);flex:0 1 auto;margin:0;text-align:center;border:1px solid rgba(32,49,112,.4);border-radius:6px;padding:2px 6px;font-size:12px;color:#5b46b2;background:#fff;box-sizing:border-box'
 audioCropNameRow.appendChild(audioCropName)
 audioCropNameRow.style.marginBottom = '12px'
 function updateAudioCropOkState() { try { audioCropOk.disabled = false } catch (err) {} }
@@ -17551,7 +17519,7 @@ var textBox = document.createElement('div')
 textBox.className = 'dshwv-text'
 var labelEl = document.createElement('div')
 labelEl.className = 'dshwv-label'
-labelEl.textContent = 'DeepSeek 余额'
+labelEl.textContent = 'Antigravity 周额度'
 var amountEl = document.createElement('div')
 amountEl.className = 'dshwv-amount'
 var hintEl = document.createElement('div')
@@ -18018,7 +17986,7 @@ function restoreBubbleLines() {
   // 后续 setHint 首次直写分支不碰 opacity → 今日已用整行透明消失。
   labelEl.style.display = ''
   labelEl.className = 'dshwv-label'
-  labelEl.textContent = 'DeepSeek 余额'
+  labelEl.textContent = 'Antigravity 周额度'
   labelEl.style.color = ''
   labelEl.style.opacity = ''
   amountEl.style.display = ''
@@ -18096,7 +18064,7 @@ var bubbleTapAdvance = false
 function framePaintDefaults() {
   return {
     bgOn: true, bg: '#FFFFFF', bgAlpha: 1,
-    lineOn: true, line: '#203170', lineW: 18, lineAlpha: 1,
+    lineOn: true, line: '#5b46b2', lineW: 18, lineAlpha: 1,
     dashOn: false, dash: '0',
     cap: 'round', join: 'round',
   }
@@ -20161,7 +20129,7 @@ function frameEditAttrsBuild() {
     svgChip.type = 'button'
     svgChip.className = 'dshwv-fechip' + (curMode === 'svg' ? ' dshwv-fechip-on' : '')
     svgChip.style.cssText = 'flex:1 1 0;min-width:0;border:0;border-radius:0;padding:5px 0;text-align:center;' +
-      'font-size:12px;background:' + (curMode === 'svg' ? '#203170' : '#fff') + ';color:' + (curMode === 'svg' ? '#fff' : '#203170')
+      'font-size:12px;background:' + (curMode === 'svg' ? '#5b46b2' : '#fff') + ';color:' + (curMode === 'svg' ? '#fff' : '#5b46b2')
     svgChip.textContent = 'SVG代码'
     svgChip.title = '用矢量形状（预设 / 自定义代码）'
     svgChip.addEventListener('click', function (e) {
@@ -20174,8 +20142,8 @@ function frameEditAttrsBuild() {
     imgChip.type = 'button'
     imgChip.className = 'dshwv-fechip' + (curMode === 'image' ? ' dshwv-fechip-on' : '')
     imgChip.style.cssText = 'flex:1 1 0;min-width:0;border:0;border-left:1px solid rgba(32,49,112,.4);border-radius:0;' +
-      'padding:5px 0;text-align:center;font-size:12px;background:' + (curMode === 'image' ? '#203170' : '#fff') +
-      ';color:' + (curMode === 'image' ? '#fff' : '#203170')
+      'padding:5px 0;text-align:center;font-size:12px;background:' + (curMode === 'image' ? '#5b46b2' : '#fff') +
+      ';color:' + (curMode === 'image' ? '#fff' : '#5b46b2')
     imgChip.textContent = '图片导入'
     imgChip.title = '这个槽位放一张图片（内置图库或自己上传）'
     imgChip.addEventListener('click', function (e) {
@@ -20244,7 +20212,7 @@ function frameEditAttrsBuild() {
     frameEditAlpha(bgRow, 'bgAlpha', '底色透明度')
     var lnRow = frameEditRowIn(lookBody, '描边')
     frameEditCheck(lnRow, 'lineOn', '关掉 = 没有描边')
-    frameEditColor(lnRow, 'line', '#203170')
+    frameEditColor(lnRow, 'line', '#5b46b2')
     var wInp = document.createElement('input')
     wInp.type = 'number'
     wInp.className = 'dshwv-fenum'
@@ -20847,7 +20815,7 @@ function loadBubbleCfg() {
       })
       .catch(function (err) {
         // v0.6（#258/#332/#353）：读取/解析失败保留旧配置（bubbleCfg 不被清空），并明确日志便于区分
-        try { console.warn('[小鲸鱼] 读取 bubble.json 失败，保留上次配置：' + String((err && err.message) || err || 'unknown')) } catch (e) {}
+        try { console.warn('[星辉猫娘] 读取 bubble.json 失败，保留上次配置：' + String((err && err.message) || err || 'unknown')) } catch (e) {}
       })
   } catch (err) {}
 }
@@ -21441,7 +21409,7 @@ function subscriptionBar(m, caption) {
     if (m.rgb) {
       fill.className = 'dshwv-trow dshwv-bgrgb dshwv-bgrgb-'+(m.rgb === true ? 'macaron' : m.rgb)
       fill.style.animationDuration = '2.6s'
-    } else fill.style.backgroundColor = m.color || '#203170'
+    } else fill.style.backgroundColor = m.color || '#5b46b2'
     track.appendChild(fill)
   } else {
     track.classList.add('unknown')
@@ -22480,7 +22448,7 @@ function bubbleColumnsTo(box, step, preview) {
   var group = document.createElement('div')
   group.className = 'dshwv-cols'
   var frame = resolveFrameForStep(step)
-  group.style.setProperty('--divider',mergeSlotPaint(frame,step.frameOverride,'big').line || '#203170')
+  group.style.setProperty('--divider',mergeSlotPaint(frame,step.frameOverride,'big').line || '#5b46b2')
   box.appendChild(group)
   var cuts = bubbleCuts(step)
   var cells = [], grips = []
@@ -22582,7 +22550,61 @@ function bubbleRowsTo(parentEl, mods) {
   var ROW_MAX = 6 // 泡泡行数上限(维持旧版)
   var MOD_MAX = 6 // 每行模块数上限(F2)
   // —— 单个模块 → 行内块:样式/底色/跑马灯逐模块独立,与旧版“整行样式”完全一致 ——
+  function starcatBuildQuotaBar(kind) {
+    var ag = (state && state.antigravity) || null
+    var isWeekly = kind === 'weekly'
+    var pct = null
+    var reset = ''
+    var isLow = false
+    if (ag) {
+      if (isWeekly) {
+        pct = (ag.weekly && typeof ag.weekly.remainingPct === 'number') ? ag.weekly.remainingPct : (typeof ag.balanceNum === 'number' ? ag.balanceNum : null)
+        reset = ag.weeklyReset || (ag.weekly && ag.weekly.resetCountdown) || ''
+        isLow = Boolean(ag.lowWeeklyAlert)
+      } else {
+        pct = (ag.fiveH && typeof ag.fiveH.remainingPct === 'number') ? ag.fiveH.remainingPct : null
+        reset = ag.fiveHReset || (ag.fiveH && ag.fiveH.resetCountdown) || ''
+        isLow = pct !== null && pct <= 15
+      }
+    }
+    var fillW = pct === null ? 0 : Math.max(0, Math.min(100, pct))
+    var pctText = pct === null ? '--%' : (pct.toFixed(1) + '%')
+    var box = document.createElement('div')
+    box.className = 'dshwv-trow starcat-qbar' + (isWeekly ? ' starcat-qbar-main' : ' starcat-qbar-sub') + (isLow ? ' is-low' : '')
+    var head = document.createElement('div')
+    head.className = 'starcat-qbar-head'
+    var lbl = document.createElement('span')
+    lbl.className = 'starcat-qbar-label'
+    lbl.textContent = isWeekly ? '✦ 周额度' : '5h 额度'
+    var right = document.createElement('span')
+    right.className = 'starcat-qbar-right'
+    var num = document.createElement('span')
+    num.className = 'starcat-qbar-pct'
+    num.textContent = pctText
+    right.appendChild(num)
+    if (reset && reset !== '--' && reset !== '待同步') {
+      var rst = document.createElement('span')
+      rst.className = 'starcat-qbar-reset'
+      rst.textContent = reset
+      right.appendChild(rst)
+    }
+    head.appendChild(lbl)
+    head.appendChild(right)
+    var track = document.createElement('div')
+    track.className = 'starcat-qbar-track'
+    var fill = document.createElement('div')
+    fill.className = 'starcat-qbar-fill'
+    fill.style.width = fillW + '%'
+    track.appendChild(fill)
+    box.appendChild(head)
+    box.appendChild(track)
+    return box
+  }
   function blockOf(m, rowContent) {
+    if ((m.type === 'balance' || m.type === 'today') && !bubbleIsModelMod(m) && m.view !== 'text') {
+      var qbar = starcatBuildQuotaBar(m.type === 'balance' ? 'weekly' : 'fiveH')
+      return { el: qbar, tx: qbar, mod: m, meter: true }
+    }
     if (m.type === 'subscription' && m.view === 'bar') {
       var meter = subscriptionBar(m,rowContent.txt)
       meter.style.fontSize = 'calc(var(--dshw-u) * '+bubbleModuleFontU(m.size)+')'
@@ -22692,6 +22714,8 @@ function bubbleRowsTo(parentEl, mods) {
       else if (fColor) row.style.color = fColor
     } else if (fColor) {
       row.style.color = fColor
+    } else if (m.type === 'random' || m.type === 'text') {
+      row.style.color = '#6247b8'
     }
     // 底色层:画在 row 上(纯色直接 background;跑马灯用 bgrgb 渐变类),位于文字下方
     if (needBg) {
@@ -24558,7 +24582,7 @@ var turnCostCloseMs = 0
 var costBubbleActive = false
 var scrollGapOn = false
 var scrollGapPx = 17
-var menuBtnHide = false // 主菜单开关:隐藏挂件菜单按钮,改为右键小鲸鱼唤出菜单
+var menuBtnHide = false // 主菜单开关:隐藏挂件菜单按钮,改为右键星辉猫娘唤出菜单
 // v0.6：size.json 新字段 —— 透明度 / 默认持续时长 / MOD 配置（未知字段在合并 PUT 时保留）
 var opacityVal = 1
 var durationDefaultMs = 5000
@@ -24589,7 +24613,7 @@ function dshwvToast(msg, kind, ms) {
     dshwvToastEl.style.borderRadius = '10px'
     dshwvToastEl.style.fontSize = isOk ? '12px' : '13px'
     dshwvToastEl.style.background = isOk ? '#fff' : '#8a1f1f'
-    dshwvToastEl.style.color = isOk ? '#203170' : '#fff'
+    dshwvToastEl.style.color = isOk ? '#5b46b2' : '#fff'
     dshwvToastEl.style.border = isOk ? '1px solid rgba(32,49,112,.35)' : 'none'
     dshwvToastEl.style.boxShadow = isOk ? '0 8px 22px rgba(15,25,60,.18)' : '0 6px 20px rgba(0,0,0,.28)'
     dshwvToastEl.style.fontWeight = isOk ? '600' : ''
@@ -24721,7 +24745,7 @@ function saveAnchorPos() {
   } catch (err) {}
 }
 function setUsageMode(v) {
-  usageMode = 'ledger' // 小鲸鱼记账为唯一记账方式(token 模式已下线)
+  usageMode = 'ledger' // 星辉猫娘记账为唯一记账方式(token 模式已下线)
   saveConfig()
   refresh(false)
 }
@@ -25553,7 +25577,7 @@ var comboExprImg = ''
 var comboExprKey = ''
 var comboExprPressTimer = 0
 // v0.28：表情交叉过渡 —— 旧图叠层计时器/序号；过渡时长 240ms（清理定时器 320ms 兜底）
-var COMBO_EXPR_XFADE_MS = 240
+var COMBO_EXPR_XFADE_MS = 55
 var comboXfadeSeq = 0
 var comboXfadeTimer = 0
 // 本次会话中加载失败过的表情图 URL（comboExprApply 跳过；换角色/重载角色图时清空重试）
@@ -25750,7 +25774,7 @@ function comboSetDisplayedImg(newSrc, instant) {
           ghost.style.display = 'none'
           ghost.style.opacity = '0'
         } catch (errH) {}
-      }, COMBO_EXPR_XFADE_MS + 80)
+      }, COMBO_EXPR_XFADE_MS + 20)
     } catch (errF) {
       // 过渡设置失败 → 退回直接换图
       try { ghost.style.transition = 'none'; ghost.style.display = 'none'; ghost.style.opacity = '0' } catch (errF2) {}
@@ -25760,7 +25784,7 @@ function comboSetDisplayedImg(newSrc, instant) {
 }
 // 粒子和无泡泡事件用原状态计时。表情按仍有效的提示逐条回退，
 // 每条先看随机语句的专属表情，再看角色配置。每轮消耗可以回退到任务结束。
-// ===== Antigravity StarCat Live 5-Frame Expression Controller & Theme =====
+// ===== Antigravity StarCat Fast 6-Frame Expression Controller, Preloader & Theme =====
 var starcatLiveExpr = 'idle'
 var starcatTempExprTimer = null
 function starcatExprUrl(expr) {
@@ -25769,22 +25793,35 @@ function starcatExprUrl(expr) {
   if (!expr || expr === 'idle') {
     return rid && rid !== 'default' ? dshwUrl('role-image.png?id=' + encodeURIComponent(rid)) : dshwUrl('image.png?v=starcat')
   }
-  return dshwUrl('role-expr.png?id=' + encodeURIComponent(rid) + '&expr=' + encodeURIComponent(expr))
+  return dshwUrl('role-expr.png?id=' + encodeURIComponent(rid) + '&key=' + encodeURIComponent(expr))
 }
+// Preload all 6 StarCat expressions into browser memory for zero-lag switching
 try {
-  window.__starcatSetLiveExpr = function (expr, tempMs) {
+  var _scPreload = []
+  ;['idle', 'bubble', 'eat', 'xd', 'grin', 'wait'].forEach(function (k) {
+    try {
+      var im = new Image()
+      im.src = starcatExprUrl(k)
+      _scPreload.push(im)
+    } catch (eP) {}
+  })
+  window.__starcatPreloadedFrames = _scPreload
+} catch (ePre) {}
+try {
+  window.__starcatSetLiveExpr = function (expr, tempMs, instant) {
     try {
       var next = String(expr || 'idle')
+      var useInstant = instant === true
       if (starcatTempExprTimer) { clearTimeout(starcatTempExprTimer); starcatTempExprTimer = null }
       if (tempMs && tempMs > 0) {
-        comboSetDisplayedImg(starcatExprUrl(next), false)
+        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
         starcatTempExprTimer = setTimeout(function () {
           starcatTempExprTimer = null
           comboSetDisplayedImg(starcatExprUrl(starcatLiveExpr), false)
         }, tempMs)
       } else {
         starcatLiveExpr = next
-        comboSetDisplayedImg(starcatExprUrl(next), false)
+        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
       }
     } catch (e) {}
   }
@@ -25794,14 +25831,30 @@ try {
     var st = document.createElement('style')
     st.id = 'starcat-theme-style'
     st.textContent = [
-      ':root { --starcat-primary:#9395eb; --starcat-accent:#d38cec; --starcat-deep:#232153; --starcat-gold:#fccf93; --starcat-rose:#e4447c; }',
-      '.dshwv-bubble { border-color: rgba(147,149,235,0.68) !important; box-shadow: 0 10px 28px rgba(35,33,83,0.28), 0 0 0 1px rgba(211,140,236,0.22) !important; }',
-      '.dshwv-menu, .dshwv-panel, .dshwv-modal { border-color: rgba(147,149,235,0.52) !important; }',
+      ':root { --starcat-primary:#9395eb; --starcat-accent:#d38cec; --starcat-deep:#232153; --starcat-purple:#6247b8; --starcat-gold:#fccf93; --starcat-rose:#e4447c; }',
+      '.dshwv-bubble { border-color: rgba(147,149,235,0.72) !important; box-shadow: 0 10px 28px rgba(35,33,83,0.28), 0 0 0 1px rgba(211,140,236,0.24) !important; color: #6247b8 !important; }',
+      '.dshwv-trow { color: #6247b8; }',
+      '.starcat-qbar { display:flex; flex-direction:column; gap:calc(var(--dshw-u) * 8); width:calc(var(--dshw-u) * 440); max-width:100%; padding:calc(var(--dshw-u) * 4) calc(var(--dshw-u) * 6); text-align:left; }',
+      '.starcat-qbar-head { display:flex; align-items:baseline; justify-content:space-between; gap:calc(var(--dshw-u) * 10); line-height:1.15; }',
+      '.starcat-qbar-label { font-weight:800; color:#5b46b2; font-size:calc(var(--dshw-u) * 32); letter-spacing:0.01em; }',
+      '.starcat-qbar-sub .starcat-qbar-label { font-weight:700; color:#7c5ce0; font-size:calc(var(--dshw-u) * 25); }',
+      '.starcat-qbar-right { display:flex; align-items:baseline; gap:calc(var(--dshw-u) * 8); }',
+      '.starcat-qbar-pct { font-weight:900; font-variant-numeric:tabular-nums; color:#5a3ec8; font-size:calc(var(--dshw-u) * 36); }',
+      '.starcat-qbar-sub .starcat-qbar-pct { font-weight:800; color:#7c5ce0; font-size:calc(var(--dshw-u) * 27); }',
+      '.starcat-qbar.is-low .starcat-qbar-pct { color:#e4447c; }',
+      '.starcat-qbar-reset { font-weight:600; color:#9a89cf; font-size:calc(var(--dshw-u) * 21); }',
+      '.starcat-qbar-track { width:100%; height:calc(var(--dshw-u) * 18); background:rgba(147,149,235,0.22); border-radius:999px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(35,33,83,0.12); }',
+      '.starcat-qbar-sub .starcat-qbar-track { height:calc(var(--dshw-u) * 13); }',
+      '.starcat-qbar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#7c7fe8 0%,#b87ee8 62%,#f4ba8c 100%); transition:width .25s ease; }',
+      '.starcat-qbar-sub .starcat-qbar-fill { background:linear-gradient(90deg,#8b8ef0 0%,#d38cec 100%); }',
+      '.starcat-qbar.is-low .starcat-qbar-fill { background:linear-gradient(90deg,#e4447c 0%,#ff7aa8 100%); }',
+      '.dshwv-menu, .dshwv-panel, .dshwv-modal, .dshwv-bubcard { border-color: rgba(147,149,235,0.55) !important; }',
+      '.dshwv-bubtitle, .dshwv-menu-title { color: #5b46b2 !important; }',
       '.dshwv-btn-primary, .dshwv-bubbtn-ok { background: linear-gradient(135deg, #7f82e6, #c27be0) !important; border-color: #9395eb !important; color: #ffffff !important; }',
-      '.dshwv-check:checked { accent-color: #9395eb !important; }',
-      'input[type="range"].dshwv-range { accent-color: #9395eb !important; }',
+      '.dshwv-check:checked { accent-color: #7c5ce0 !important; }',
+      'input[type="range"].dshwv-range { accent-color: #7c5ce0 !important; }',
       '.dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-custmenu { pointer-events: auto !important; }',
-      '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .24s cubic-bezier(.22,1,.36,1); }'
+      '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .2s cubic-bezier(.22,1,.36,1); }'
     ].join('\n')
     ;(document.head || document.documentElement).appendChild(st)
   }
@@ -26240,13 +26293,13 @@ var ROLE_URL = dshwUrl('roles.json')
 var COMBO_URL = dshwUrl('role-combo.json')
 var ROLE_EXPR_URL = dshwUrl('role-expression.json')
 // v0.23：currentRole 保存完整记录（含 frameId/bx/by/expressions/exprUrls/audio）
-var currentRole = { id: 'default', name: '小鲸鱼(冬装)', url: IMG_URL, pinned: false, createdAt: 0, imgSrc: '', expressions: {}, exprUrls: {}, frameId: '', bx: null, by: null, audio: null, expressionLayer: 'both', particleDensity: 3, particleCount: 10 }
+var currentRole = { id: 'default', name: '星辉猫娘', url: IMG_URL, pinned: false, createdAt: 0, imgSrc: '', expressions: {}, exprUrls: {}, frameId: '', bx: null, by: null, audio: null, expressionLayer: 'both', particleDensity: 3, particleCount: 10 }
 var roleList = []
 function isBuiltinRole(id) {
   return id === 'default' || id === 'whale_classic'
 }
 function roleDefaultRecord() {
-  return { id: 'default', name: '小鲸鱼(冬装)', url: IMG_URL, pinned: false, createdAt: 0, imgSrc: '', expressions: {}, exprUrls: {}, frameId: '', bx: null, by: null, audio: null, expressionLayer: 'both', particleDensity: 3, particleCount: 10 }
+  return { id: 'default', name: '星辉猫娘', url: IMG_URL, pinned: false, createdAt: 0, imgSrc: '', expressions: {}, exprUrls: {}, frameId: '', bx: null, by: null, audio: null, expressionLayer: 'both', particleDensity: 3, particleCount: 10 }
 }
 // 把宿主给的 role 记录归一成内核 currentRole 形状（缺省字段补齐；exprUrls 原样保留由宿主给出）
 function roleNormRecord(r) {
@@ -26292,7 +26345,7 @@ function roleNormRecord(r) {
   var pCount = comboParticleNormCount(o.particleCount)
   return {
     id: id,
-    name: (typeof o.name === 'string' && o.name) ? o.name : (id === 'default' ? '小鲸鱼(冬装)' : '小鲸鱼'),
+    name: (typeof o.name === 'string' && o.name) ? o.name : (id === 'default' ? '星辉猫娘' : '星辉猫娘'),
     url: (id === 'default') ? IMG_URL : roleUrl(id),
     pinned: !!o.pinned,
     pinnedAt: Number(o.pinnedAt) || 0,
@@ -27914,7 +27967,7 @@ function comboCollisionEditor(pv, right) {
     grip.appendChild(line)
     overlay.appendChild(grip)
     var lab = comboMakeEl('label','')
-    lab.style.cssText = 'display:flex;align-items:center;gap:5px;color:#203170;font-size:12px'
+    lab.style.cssText = 'display:flex;align-items:center;gap:5px;color:#5b46b2;font-size:12px'
     lab.textContent = names[key] + '边内缩 %'
     var input = inputs[key] = comboMakeEl('input','dshwv-combonum')
     input.type = 'number'; input.min = '0'; input.step = '0.01'
@@ -28175,7 +28228,7 @@ function comboOnPvUp() {
 function comboOnRoleBoxClick() {
   try {
     if (!comboDraft || comboBusy || !comboEls || !comboEls.roleFile) return
-    // v0.26（用户 9）：内置小鲸鱼在编辑菜单里也可换图/改一切；保存时另存为新角色（内置素材不变）
+    // v0.26（用户 9）：内置星辉猫娘在编辑菜单里也可换图/改一切；保存时另存为新角色（内置素材不变）
     try { comboEls.roleFile.value = '' } catch (err) {}
     try { comboEls.roleFile.click() } catch (err) {}
   } catch (err) {}
@@ -28313,7 +28366,7 @@ function comboProbeRoleImage(src, resetOffsets) {
 function comboApplyRoleImageData(dataUrl, animType) {
   try {
     if (!comboDraft || comboPhase !== 'open') return
-    // v0.26（用户 9）：内置小鲸鱼在编辑菜单里也可换图 —— 保存时会另存为新角色（不再在这里拦截 default）
+    // v0.26（用户 9）：内置星辉猫娘在编辑菜单里也可换图 —— 保存时会另存为新角色（不再在这里拦截 default）
     if (typeof dataUrl !== 'string' || dataUrl.indexOf('data:image/') !== 0) return
     var d = comboDraft
     d.roleSrc = dataUrl
@@ -28796,7 +28849,7 @@ function comboOnRoleDeleteClick(id) {
     var rid = String(id || '')
     if (!rid || isBuiltinRole(rid)) return
     var r = roleListFindRecord(rid)
-    showConfirm('确定删除角色「' + (r && r.name ? r.name : rid) + '」吗？\n若该角色正被使用,将自动回退默认小鲸鱼。', function () {
+    showConfirm('确定删除角色「' + (r && r.name ? r.name : rid) + '」吗？\n若该角色正被使用,将自动回退默认星辉猫娘。', function () {
       try {
         if (comboBusy) return
         fetch(dshwUrl('role-delete.json'), {
@@ -29010,7 +29063,7 @@ function comboBuildUi() {
     rolePick.setAttribute('aria-label', '选择要编辑的角色')
     rolePick.setAttribute('aria-haspopup', 'listbox')
     var rolePickLabel = comboMakeEl('span', 'dshwv-btnlabel')
-    rolePickLabel.textContent = '小鲸鱼(冬装)'
+    rolePickLabel.textContent = '星辉猫娘'
     var rolePickCaret = comboMakeEl('span', 'dshwv-comborolecaret')
     rolePickCaret.textContent = '▾'
     rolePick.appendChild(rolePickLabel)
@@ -29885,7 +29938,7 @@ function comboFinishSave(savedId, roles, draftRef) {
   try {
     // v0.25 评审 P1-1：用「保存开始时捕获的草稿引用」判 wasEdit/合并 exprUrls，防止中途草稿被换后误判
     var dref = draftRef || comboDraft
-    // v0.26（用户 9）：编辑内置小鲸鱼 → 实际走「另存为新角色」，不算编辑
+    // v0.26（用户 9）：编辑内置星辉猫娘 → 实际走「另存为新角色」，不算编辑
     var clonedBuiltin = !!(dref && dref.mode === 'edit' && isBuiltinRole(dref.id))
     var wasEdit = !!(dref && dref.mode === 'edit') && !clonedBuiltin
     var sid = String(savedId || '')
@@ -29924,7 +29977,7 @@ function comboFinishSave(savedId, roles, draftRef) {
     // v0.25：保存/换图后给该角色记一个会话内修订号 —— 再次打开菜单时草稿里的角色图/表情 URL 会带 &v=，
     //   预览与编辑内容立即反映刚保存的结果（不用刷新页面）；同时用于角色列表缩略图。
     if (sid) { try { comboRoleRev[sid] = String(Date.now()) } catch (errRV) {} }
-    // v0.26（用户 5/9）：保存即启用 —— 新建、编辑当前/非当前角色、内置小鲸鱼另存为新角色，保存成功都立刻 applyRole 切换为当前角色
+    // v0.26（用户 5/9）：保存即启用 —— 新建、编辑当前/非当前角色、内置星辉猫娘另存为新角色，保存成功都立刻 applyRole 切换为当前角色
     if (rec) {
       try { applyRole(rec, { reload: true }) } catch (err) {}
     } else {
@@ -29939,7 +29992,7 @@ function comboFinishSave(savedId, roles, draftRef) {
     }
     if (comboDraft === dref) closeComboMenu()
     try {
-      dshwvToast(clonedBuiltin ? '内置小鲸鱼已另存为新角色并启用' : (wasEdit ? '已保存并启用当前角色' : '已保存并应用新角色组合'), 'ok', 2400)
+      dshwvToast(clonedBuiltin ? '内置星辉猫娘已另存为新角色并启用' : (wasEdit ? '已保存并启用当前角色' : '已保存并应用新角色组合'), 'ok', 2400)
     } catch (err) {}
   } catch (err) { try { comboOnSaveError(err) } catch (err2) {} }
 }
@@ -29948,7 +30001,7 @@ function comboSave() {
     if (comboBusy || comboPhase !== 'open' || !comboDraft) return
     var d = comboDraft
     var isEdit = d.mode === 'edit'
-    // v0.26（用户 9）：在编辑菜单里选内置小鲸鱼 → 保存时另存为新角色（内置记录/素材不动），走新建流（copyFrom 指向选中的内置角色）
+    // v0.26（用户 9）：在编辑菜单里选内置星辉猫娘 → 保存时另存为新角色（内置记录/素材不动），走新建流（copyFrom 指向选中的内置角色）
     var isBuiltinDraft = isBuiltinRole(d.id)
     var createNew = !isEdit || isBuiltinDraft
     // v0.24b（task-30 P2-7）：新角色图刚裁完还在测尺寸 → 先等 probe 完成再保存（避免用 610×610 默认盒算出错误的默认偏移）
@@ -29963,7 +30016,7 @@ function comboSave() {
     }
     var name = String(d.name == null ? '' : d.name).trim()
     if (name.length > COMBO_NAME_MAX) name = name.slice(0, COMBO_NAME_MAX)
-    if (!name) name = isEdit ? (d.origName || '小鲸鱼') : '新角色'
+    if (!name) name = isEdit ? (d.origName || '星辉猫娘') : '新角色'
     d.name = name
     if (createNew && !isBuiltinDraft && !(d.roleSrc && d.roleSrc.indexOf('data:image/') === 0)) {
       dshwvToast('请先选择角色图片', 'no')
@@ -30022,7 +30075,7 @@ function comboSave() {
     if (createNew && !savedId) {
       chain = chain.then(function () {
         var body = { name: name }
-        // v0.26（用户 9）：编辑内置小鲸鱼 → 新建一个角色（宿主用内置图 + 克隆所选表情素材；未换图时不传 image）
+        // v0.26（用户 9）：编辑内置星辉猫娘 → 新建一个角色（宿主用内置图 + 克隆所选表情素材；未换图时不传 image）
         if (isBuiltinDraft) body.copyFrom = d.id
         if (typeof d.roleSrc === 'string' && d.roleSrc.indexOf('data:image/') === 0) {
           body.image = d.roleSrc
@@ -31466,7 +31519,7 @@ function drawAudioCrop(skipSync) {
     if (drawX1 > drawX0) {
       ctx.fillStyle = 'rgba(32,49,112,.25)'
       ctx.fillRect(drawX0, 0, drawX1 - drawX0, H)
-      ctx.strokeStyle = '#203170'
+      ctx.strokeStyle = '#5b46b2'
       ctx.lineWidth = 2
       ctx.strokeRect(drawX0 + 0.5, 0.5, drawX1 - drawX0, H - 1)
     }
@@ -32093,7 +32146,7 @@ function onDocPointerDown(e) {
   root.classList.add('dshwv-dragging')
   try { snapDotsHide() } catch (err) {}
   // Notify mods only after menu exclusions and the role's pixel hit test.
-  try { if (typeof window.__starcatSetLiveExpr === 'function') window.__starcatSetLiveExpr('xd', 650) } catch (eXd) {}; try { window.dispatchEvent(new CustomEvent('dshw:body-pointerdown', { detail: { pointerId: e.pointerId } })) } catch (err) {}
+  try { if (typeof window.__starcatSetLiveExpr === 'function') window.__starcatSetLiveExpr('xd', 360, true) } catch (eXd) {}; try { window.dispatchEvent(new CustomEvent('dshw:body-pointerdown', { detail: { pointerId: e.pointerId } })) } catch (err) {}
   pressDown()
   setWidgetCursor('grabbing')
   document.addEventListener('pointermove', onDocPointerMove, true)
@@ -32134,7 +32187,7 @@ function onDocClickStopper(e) {
   e.preventDefault()
   e.stopPropagation()
 }
-// 右键小鲸鱼唤出菜单(仅在开启「隐藏菜单按钮」时生效;菜单位置与按钮唤出一致)
+// 右键星辉猫娘唤出菜单(仅在开启「隐藏菜单按钮」时生效;菜单位置与按钮唤出一致)
 function onDocContextMenu(e) {
   try {
     if (!menuBtnHide || !bodyTargetHit(e.target, e)) return
@@ -32156,7 +32209,7 @@ root.addEventListener('click', onDocClickStopper, true)
 root.addEventListener('contextmenu', onDocContextMenu, true)
 // ===== v0.26（用户 3/4）：无操作 idle 与「输入中」的定义 =====
 // · 无操作：在 DSH 里没有鼠标/触摸按下（onDocPointerDown 已重置）**且没有键盘输入**（这里补 keydown 重置，覆盖在聊天框打字/快捷键）。
-//   只点挂件或只点 DSH 内容都会重置；DSH 自己输出/生成、后台计时不算交互。挂着不动才进入 idle。
+//   只点挂件或只点 Antigravity 内容都会重置；DSH 自己输出/生成、后台计时不算交互。挂着不动才进入 idle。
 // · 输入中：**用户在聊天输入框打字**（自动监听 composer 的 keydown/input，停止输入约 1.2s 后退出）；
 //   不是 DSH 自己生成回复；MOD 的 triggerTyping() API 仍保留（额外带 root 抖动动画）。
 function dshwIsComposerTarget(t) {
@@ -32184,7 +32237,7 @@ document.addEventListener('input', function (e) {
     comboStateSet('typing', 1200)
   } catch (err) {}
 }, true)
-// 滚动滚轮也算在操作 DSH 内容 → 重置无操作计时（不触发「输入中」）
+// 滚动滚轮也算在操作 Antigravity 内容 → 重置无操作计时（不触发「输入中」）
 document.addEventListener('wheel', function () {
   if (Date.now() - comboStateIdleAt < 100) return
   try { comboTouchIdle() } catch (err) {}
@@ -32746,7 +32799,7 @@ function sizeCfgApply(d) {
       applySoundSet()
     }
     if (d && typeof d.usageMode === 'string') {
-      usageMode = 'ledger' // 旧 token 配置自动视为小鲸鱼记账
+      usageMode = 'ledger' // 旧 token 配置自动视为星辉猫娘记账
     }
     if (d && typeof d.peakMode === 'string' && (d.peakMode === 'liangwen' || d.peakMode === 'qiangqiang')) {
       // 旧版全局峰谷称呼:暂存一次,等泡泡配置就绪后批量写入各峰谷模块

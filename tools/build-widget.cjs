@@ -2,14 +2,15 @@
 'use strict';
 
 /**
- * 构建 Antigravity StarCat 版 assets/whale-widget.js
+ * 构建 Antigravity StarCat 版 assets/whale-widget.js（v1.0.2）
  * 基于上游 DeepSeek-Balance-Whale-Widget 的 assets/whale-widget.js 做精确、可审计的定点改造：
  *  1. 兼容 Antigravity Electron 渲染容器（forceMount / __starcatPlatform）
- *  2. 将余额模块替换为 Antigravity 周额度为主 + 5h 额度 + 重置倒计时 + 本轮消耗
- *  3. 注入合并后的随机图文/GIF 池（保留「哦鲸鲸...」+ Observer 猫娘台词 + 全部 6 张 GIF + 实时变量占位符）
- *  4. 接入星辉猫娘 5 帧实时表情差分 API（window.__starcatSetLiveExpr）与戳一戳 xd 表情
- *  5. 应用星辉猫娘紫粉星光主题配色（#9395EB / #D38CEC / #232153 / #FCCF93）
- *  6. 默认音效设为软萌喵呜（nya），调整相关 UI 标题文案为 Antigravity 周额度 / 星辉猫娘
+ *  2. 彻底隐藏「小鲸鱼记账」菜单入口、DeepSeek 峰谷时段提示、联网校时与余额变动自动刷新提示
+ *  3. 将余额模块改造为星辉紫粉条形进度条（周额度主条 + 5h 额度副条 + 重置倒计时 + 低周额度玫红预警）
+ *  4. 合并随机图文/GIF 池（保留经典「哦鲸鲸...」+ Observer 猫娘台词 + 全部 6 张 GIF + 实时变量），文字统一改用星辉紫色系
+ *  5. 极速 6 帧表情差分切换（启动预加载 6 帧 PNG、COMBO_EXPR_XFADE_MS 240→55ms、戳一戳 xd 瞬切）
+ *  6. 全面清扫用户可见界面中残留的 DSH / DeepSeek / 小鲸鱼文案（保护内部标识符、路由及「哦鲸鲸...」）
+ *  7. 应用星辉猫娘紫粉星光主题色（#9395EB / #D38CEC / #232153 / #FCCF93 / #6247B8）
  */
 
 const fs = require('node:fs');
@@ -50,7 +51,7 @@ replaceExact(
   if (!r || !r.querySelector) return false`
 );
 
-// 2. Character alt text & default sound group
+// 2. Character alt text, default sound group & default role label
 replaceExact(
   'img.alt StarCat label',
   `img.alt = 'DeepSeek 余额'`,
@@ -69,7 +70,45 @@ replaceExact(
   `roleBtnLabel.textContent = '星辉猫娘'`
 );
 
-// 3. fmt() support percentage formatting cleanly for Antigravity quota
+// 3. Remove「小鲸鱼记账」menu entry & hide obsolete DeepSeek peak/clock/autoRefreshTip sections
+replaceExact(
+  'hide usageNavRow & usagePanel (remove 小鲸鱼记账)',
+  `usageNavRow.appendChild(usageRecBtn)
+menuBox.appendChild(usageNavRow)`,
+  `usageNavRow.appendChild(usageRecBtn)
+usageNavRow.style.display = 'none'
+usagePanel.style.display = 'none'
+menuBox.appendChild(usageNavRow)`
+);
+
+replaceExact(
+  'hide about panel 小鲸鱼记账 row',
+  `row('小鲸鱼记账', info, '小鲸鱼记账 · ' + info)`,
+  `/* 已移除小鲸鱼记账行 */`
+);
+
+replaceExact(
+  'hide DeepSeek peak periodTip & networkClock & autoRefreshTip in sound settings modal',
+  `    card.appendChild(waitCharRow)
+    var refreshTipRow = document.createElement('div')`,
+  `    try {
+      if (ptEnt && ptEnt.row) ptEnt.row.style.display = 'none'
+      if (ptEnt && ptEnt.body) ptEnt.body.style.display = 'none'
+      if (clockEnt && clockEnt.row) clockEnt.row.style.display = 'none'
+      if (clockEnt && clockEnt.body) clockEnt.body.style.display = 'none'
+    } catch (eHide) {}
+    card.appendChild(waitCharRow)
+    var refreshTipRow = document.createElement('div')`
+);
+
+replaceExact(
+  'hide refreshTipRow display',
+  `    waitCharRow.appendChild(refreshTipRow)`,
+  `    refreshTipRow.style.display = 'none'
+    waitCharRow.appendChild(refreshTipRow)`
+);
+
+// 4. fmt() support percentage formatting cleanly for Antigravity quota
 replaceExact(
   'fmt() percent support',
   `function fmt(balance, currency) {
@@ -85,7 +124,7 @@ replaceExact(
 }`
 );
 
-// 4. Default bubble first modules + BUBBLE_DEFAULT_ITEMS (Weekly Quota + Merged Random Pool)
+// 5. Default bubble first modules + BUBBLE_DEFAULT_ITEMS (Bar Weekly Quota + Purple Merged Random Pool)
 const defBubble = createDefaultBubbleConfig();
 const starcatFirstModulesJson = JSON.stringify(defBubble.items[0].modules, null, 2);
 const starcatDefaultItemsJson = JSON.stringify(defBubble.items, null, 2);
@@ -94,30 +133,30 @@ const firstModStart = src.indexOf('    {\n      type: "text",\n      text: "Deep
 const firstModEnd = src.indexOf('  ]\n}\n\n// 普通点击与随机语句池分别保存。', firstModStart);
 if (firstModStart < 0 || firstModEnd < 0) throw new Error('[build-widget] Could not locate firstModules block');
 src = src.slice(0, firstModStart) + starcatFirstModulesJson.slice(1, -1) + '\n' + src.slice(firstModEnd);
-console.log('[build-widget] OK: firstModules -> Antigravity Weekly Quota');
+console.log('[build-widget] OK: firstModules -> Antigravity Bar Weekly Quota');
 
 const defItemsStart = src.indexOf('var BUBBLE_DEFAULT_ITEMS = [');
 const defItemsEnd = src.indexOf('\nfunction bubbleDefaultSecondModules()', defItemsStart);
 if (defItemsStart < 0 || defItemsEnd < 0) throw new Error('[build-widget] Could not locate BUBBLE_DEFAULT_ITEMS block');
 src = src.slice(0, defItemsStart) + 'var BUBBLE_DEFAULT_ITEMS = ' + starcatDefaultItemsJson + src.slice(defItemsEnd);
-console.log('[build-widget] OK: BUBBLE_DEFAULT_ITEMS -> Weekly Quota + Merged Random Pool');
+console.log('[build-widget] OK: BUBBLE_DEFAULT_ITEMS -> Bar Quota + Purple Merged Random Pool');
 
-// 5. Module labels in Bubble Editor (Weekly Quota / 5h & Reset / Quota Status)
+// 6. Module labels in Bubble Editor
 replaceAllChecked(
   'bubbleModuleSummary/Title balance label',
   `  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('余额·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : '总余额(充值金额+赠金)'`,
-  `  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('余额·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度'`,
+  `  if (m.type === 'balance') return bubbleIsModelMod(m) ? ('额度·' + ((apiModelBalanceInfo(m.modelId) || {}).name || m.modelId)) : 'Antigravity 周额度（条形）'`,
   2
 );
 
 replaceAllChecked(
   'bubbleModuleSummary/Title today label',
   `  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '今日已用'`,
-  `  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度与重置'`,
+  `  if (m.type === 'today') return bubbleIsModelMod(m) ? apiTodayLabel(m.modelId) : '5h 额度（条形）'`,
   2
 );
 
-// 6. bubbleContentTokenMap: inject Antigravity quota placeholders into balance/today/peak modules
+// 7. bubbleContentTokenMap: inject Antigravity quota placeholders
 replaceExact(
   'bubbleContentTokenMap Antigravity placeholders',
   `  if (m.type === 'balance') {
@@ -178,7 +217,7 @@ replaceExact(
   return map`
 );
 
-// 7. bubblePeakText & bubbleCountdownText: return Antigravity weekly status & weekly reset countdown
+// 8. bubblePeakText & bubbleCountdownText
 replaceExact(
   'bubblePeakText Antigravity status',
   `function bubblePeakText(m) {
@@ -199,7 +238,7 @@ replaceExact(
   var now = Math.floor(businessNow() / 1000)`
 );
 
-// 8. randomSentenceText: support Antigravity live placeholders ({quota_weekly}, {quota_5h}, {weekly_reset}, {five_h_reset}, {ctx_pct}, {tokens}, {model})
+// 9. randomSentenceText: Antigravity live placeholders
 replaceExact(
   'randomSentenceText Antigravity placeholders',
   `  return String(text || '').replace(/\\{([a-z_]+)\\}/g,function (token,key) {
@@ -228,7 +267,82 @@ replaceExact(
     if (!Object.prototype.hasOwnProperty.call(sources,key)) return token`
 );
 
-// 9. refresh(): persist state.antigravity payload from balance.json
+// 10. Bar-style Antigravity Quota Meter & Purple Random Text inside blockOf(m, rowContent)
+replaceExact(
+  'blockOf() bar-style Antigravity quota meter',
+  `  function blockOf(m, rowContent) {
+    if (m.type === 'subscription' && m.view === 'bar') {`,
+  `  function starcatBuildQuotaBar(kind) {
+    var ag = (state && state.antigravity) || null
+    var isWeekly = kind === 'weekly'
+    var pct = null
+    var reset = ''
+    var isLow = false
+    if (ag) {
+      if (isWeekly) {
+        pct = (ag.weekly && typeof ag.weekly.remainingPct === 'number') ? ag.weekly.remainingPct : (typeof ag.balanceNum === 'number' ? ag.balanceNum : null)
+        reset = ag.weeklyReset || (ag.weekly && ag.weekly.resetCountdown) || ''
+        isLow = Boolean(ag.lowWeeklyAlert)
+      } else {
+        pct = (ag.fiveH && typeof ag.fiveH.remainingPct === 'number') ? ag.fiveH.remainingPct : null
+        reset = ag.fiveHReset || (ag.fiveH && ag.fiveH.resetCountdown) || ''
+        isLow = pct !== null && pct <= 15
+      }
+    }
+    var fillW = pct === null ? 0 : Math.max(0, Math.min(100, pct))
+    var pctText = pct === null ? '--%' : (pct.toFixed(1) + '%')
+    var box = document.createElement('div')
+    box.className = 'dshwv-trow starcat-qbar' + (isWeekly ? ' starcat-qbar-main' : ' starcat-qbar-sub') + (isLow ? ' is-low' : '')
+    var head = document.createElement('div')
+    head.className = 'starcat-qbar-head'
+    var lbl = document.createElement('span')
+    lbl.className = 'starcat-qbar-label'
+    lbl.textContent = isWeekly ? '✦ 周额度' : '5h 额度'
+    var right = document.createElement('span')
+    right.className = 'starcat-qbar-right'
+    var num = document.createElement('span')
+    num.className = 'starcat-qbar-pct'
+    num.textContent = pctText
+    right.appendChild(num)
+    if (reset && reset !== '--' && reset !== '待同步') {
+      var rst = document.createElement('span')
+      rst.className = 'starcat-qbar-reset'
+      rst.textContent = reset
+      right.appendChild(rst)
+    }
+    head.appendChild(lbl)
+    head.appendChild(right)
+    var track = document.createElement('div')
+    track.className = 'starcat-qbar-track'
+    var fill = document.createElement('div')
+    fill.className = 'starcat-qbar-fill'
+    fill.style.width = fillW + '%'
+    track.appendChild(fill)
+    box.appendChild(head)
+    box.appendChild(track)
+    return box
+  }
+  function blockOf(m, rowContent) {
+    if ((m.type === 'balance' || m.type === 'today') && !bubbleIsModelMod(m) && m.view !== 'text') {
+      var qbar = starcatBuildQuotaBar(m.type === 'balance' ? 'weekly' : 'fiveH')
+      return { el: qbar, tx: qbar, mod: m, meter: true }
+    }
+    if (m.type === 'subscription' && m.view === 'bar') {`
+);
+
+replaceExact(
+  'blockOf() default purple text for random pool',
+  `    } else if (fColor) {
+      row.style.color = fColor
+    }`,
+  `    } else if (fColor) {
+      row.style.color = fColor
+    } else if (m.type === 'random' || m.type === 'text') {
+      row.style.color = '#6247b8'
+    }`
+);
+
+// 11. refresh(): persist state.antigravity
 replaceExact(
   'refresh() store state.antigravity',
   `        state.balance = nb
@@ -240,11 +354,24 @@ replaceExact(
         }`
 );
 
-// 10. Expose window.__starcatSetLiveExpr right after comboSetDisplayedImg + inject StarCat purple-starlight theme CSS
+// 12. Fast expression switching (240ms -> 55ms, +80ms -> +20ms)
 replaceExact(
-  'comboSetDisplayedImg + StarCat live expression hook + theme CSS',
+  'COMBO_EXPR_XFADE_MS fast 55ms',
+  `var COMBO_EXPR_XFADE_MS = 240`,
+  `var COMBO_EXPR_XFADE_MS = 55`
+);
+
+replaceExact(
+  'comboXfade cleanup timer fast +20ms',
+  `      }, COMBO_EXPR_XFADE_MS + 80)`,
+  `      }, COMBO_EXPR_XFADE_MS + 20)`
+);
+
+// 13. Expose window.__starcatSetLiveExpr + preload all 6 frames + StarCat purple theme & quota bar CSS
+replaceExact(
+  'comboSetDisplayedImg + StarCat fast 6-frame controller + theme & bar CSS',
   `function comboExpressionOrder(active) {`,
-  `// ===== Antigravity StarCat Live 5-Frame Expression Controller & Theme =====
+  `// ===== Antigravity StarCat Fast 6-Frame Expression Controller, Preloader & Theme =====
 var starcatLiveExpr = 'idle'
 var starcatTempExprTimer = null
 function starcatExprUrl(expr) {
@@ -253,22 +380,35 @@ function starcatExprUrl(expr) {
   if (!expr || expr === 'idle') {
     return rid && rid !== 'default' ? dshwUrl('role-image.png?id=' + encodeURIComponent(rid)) : dshwUrl('image.png?v=starcat')
   }
-  return dshwUrl('role-expr.png?id=' + encodeURIComponent(rid) + '&expr=' + encodeURIComponent(expr))
+  return dshwUrl('role-expr.png?id=' + encodeURIComponent(rid) + '&key=' + encodeURIComponent(expr))
 }
+// Preload all 6 StarCat expressions into browser memory for zero-lag switching
 try {
-  window.__starcatSetLiveExpr = function (expr, tempMs) {
+  var _scPreload = []
+  ;['idle', 'bubble', 'eat', 'xd', 'grin', 'wait'].forEach(function (k) {
+    try {
+      var im = new Image()
+      im.src = starcatExprUrl(k)
+      _scPreload.push(im)
+    } catch (eP) {}
+  })
+  window.__starcatPreloadedFrames = _scPreload
+} catch (ePre) {}
+try {
+  window.__starcatSetLiveExpr = function (expr, tempMs, instant) {
     try {
       var next = String(expr || 'idle')
+      var useInstant = instant === true
       if (starcatTempExprTimer) { clearTimeout(starcatTempExprTimer); starcatTempExprTimer = null }
       if (tempMs && tempMs > 0) {
-        comboSetDisplayedImg(starcatExprUrl(next), false)
+        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
         starcatTempExprTimer = setTimeout(function () {
           starcatTempExprTimer = null
           comboSetDisplayedImg(starcatExprUrl(starcatLiveExpr), false)
         }, tempMs)
       } else {
         starcatLiveExpr = next
-        comboSetDisplayedImg(starcatExprUrl(next), false)
+        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
       }
     } catch (e) {}
   }
@@ -278,14 +418,30 @@ try {
     var st = document.createElement('style')
     st.id = 'starcat-theme-style'
     st.textContent = [
-      ':root { --starcat-primary:#9395eb; --starcat-accent:#d38cec; --starcat-deep:#232153; --starcat-gold:#fccf93; --starcat-rose:#e4447c; }',
-      '.dshwv-bubble { border-color: rgba(147,149,235,0.68) !important; box-shadow: 0 10px 28px rgba(35,33,83,0.28), 0 0 0 1px rgba(211,140,236,0.22) !important; }',
-      '.dshwv-menu, .dshwv-panel, .dshwv-modal { border-color: rgba(147,149,235,0.52) !important; }',
+      ':root { --starcat-primary:#9395eb; --starcat-accent:#d38cec; --starcat-deep:#232153; --starcat-purple:#6247b8; --starcat-gold:#fccf93; --starcat-rose:#e4447c; }',
+      '.dshwv-bubble { border-color: rgba(147,149,235,0.72) !important; box-shadow: 0 10px 28px rgba(35,33,83,0.28), 0 0 0 1px rgba(211,140,236,0.24) !important; color: #6247b8 !important; }',
+      '.dshwv-trow { color: #6247b8; }',
+      '.starcat-qbar { display:flex; flex-direction:column; gap:calc(var(--dshw-u) * 8); width:calc(var(--dshw-u) * 440); max-width:100%; padding:calc(var(--dshw-u) * 4) calc(var(--dshw-u) * 6); text-align:left; }',
+      '.starcat-qbar-head { display:flex; align-items:baseline; justify-content:space-between; gap:calc(var(--dshw-u) * 10); line-height:1.15; }',
+      '.starcat-qbar-label { font-weight:800; color:#5b46b2; font-size:calc(var(--dshw-u) * 32); letter-spacing:0.01em; }',
+      '.starcat-qbar-sub .starcat-qbar-label { font-weight:700; color:#7c5ce0; font-size:calc(var(--dshw-u) * 25); }',
+      '.starcat-qbar-right { display:flex; align-items:baseline; gap:calc(var(--dshw-u) * 8); }',
+      '.starcat-qbar-pct { font-weight:900; font-variant-numeric:tabular-nums; color:#5a3ec8; font-size:calc(var(--dshw-u) * 36); }',
+      '.starcat-qbar-sub .starcat-qbar-pct { font-weight:800; color:#7c5ce0; font-size:calc(var(--dshw-u) * 27); }',
+      '.starcat-qbar.is-low .starcat-qbar-pct { color:#e4447c; }',
+      '.starcat-qbar-reset { font-weight:600; color:#9a89cf; font-size:calc(var(--dshw-u) * 21); }',
+      '.starcat-qbar-track { width:100%; height:calc(var(--dshw-u) * 18); background:rgba(147,149,235,0.22); border-radius:999px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(35,33,83,0.12); }',
+      '.starcat-qbar-sub .starcat-qbar-track { height:calc(var(--dshw-u) * 13); }',
+      '.starcat-qbar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#7c7fe8 0%,#b87ee8 62%,#f4ba8c 100%); transition:width .25s ease; }',
+      '.starcat-qbar-sub .starcat-qbar-fill { background:linear-gradient(90deg,#8b8ef0 0%,#d38cec 100%); }',
+      '.starcat-qbar.is-low .starcat-qbar-fill { background:linear-gradient(90deg,#e4447c 0%,#ff7aa8 100%); }',
+      '.dshwv-menu, .dshwv-panel, .dshwv-modal, .dshwv-bubcard { border-color: rgba(147,149,235,0.55) !important; }',
+      '.dshwv-bubtitle, .dshwv-menu-title { color: #5b46b2 !important; }',
       '.dshwv-btn-primary, .dshwv-bubbtn-ok { background: linear-gradient(135deg, #7f82e6, #c27be0) !important; border-color: #9395eb !important; color: #ffffff !important; }',
-      '.dshwv-check:checked { accent-color: #9395eb !important; }',
-      'input[type="range"].dshwv-range { accent-color: #9395eb !important; }',
+      '.dshwv-check:checked { accent-color: #7c5ce0 !important; }',
+      'input[type="range"].dshwv-range { accent-color: #7c5ce0 !important; }',
       '.dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-custmenu { pointer-events: auto !important; }',
-      '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .24s cubic-bezier(.22,1,.36,1); }'
+      '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .2s cubic-bezier(.22,1,.36,1); }'
     ].join('\\n')
     ;(document.head || document.documentElement).appendChild(st)
   }
@@ -294,12 +450,62 @@ try {
 function comboExpressionOrder(active) {`
 );
 
-// 11. Trigger brief xd expression on pointerdown poke
+// 14. Trigger INSTANT xd expression on pointerdown poke
 replaceExact(
-  'poke triggers xd expression',
+  'poke triggers instant xd expression',
   `try { window.dispatchEvent(new CustomEvent('dshw:body-pointerdown', { detail: { pointerId: e.pointerId } })) } catch (err) {}`,
-  `try { if (typeof window.__starcatSetLiveExpr === 'function') window.__starcatSetLiveExpr('xd', 650) } catch (eXd) {}; try { window.dispatchEvent(new CustomEvent('dshw:body-pointerdown', { detail: { pointerId: e.pointerId } })) } catch (err) {}`
+  `try { if (typeof window.__starcatSetLiveExpr === 'function') window.__starcatSetLiveExpr('xd', 360, true) } catch (eXd) {}; try { window.dispatchEvent(new CustomEvent('dshw:body-pointerdown', { detail: { pointerId: e.pointerId } })) } catch (err) {}`
 );
+
+// 15. Clean remaining user-facing DSH / DeepSeek / 小鲸鱼 copy safely (only inside string literals containing CJK, preserving 哦鲸鲸 & internal IDs)
+const copyReplacements = [
+  ['请将桌宠拖回 DSH 后，在 DSH 内修改', '请将桌宠拖回 Antigravity 后，在 Antigravity 内修改'],
+  ['拖回 DSH', '拖回 Antigravity'],
+  ['打开 DSH 后', '打开 Antigravity 后'],
+  ['打开dsh后', '打开 Antigravity 后'],
+  ['DSH 界面', 'Antigravity 界面'],
+  ['DSH 页面', 'Antigravity 页面'],
+  ['DSH 对话', 'Antigravity 对话'],
+  ['DSH 窗口', 'Antigravity 窗口'],
+  ['DSH 侧边栏', 'Antigravity 侧边栏'],
+  ['DSH 主菜单', 'Antigravity 挂件菜单'],
+  ['DSH 官方', 'Antigravity'],
+  ['DSH 内', 'Antigravity 内'],
+  ['离开 DSH', '离开 Antigravity'],
+  ['重启 DSH', '重启 Antigravity'],
+  ['小鲸鱼(冬装)', '星辉猫娘'],
+  ['小鲸鱼余额挂件', '星辉猫娘额度挂件'],
+  ['小鲸鱼挂件', '星辉猫娘挂件'],
+  ['右键/长按小鲸鱼', '右键/长按星辉猫娘'],
+  ['长按小鲸鱼', '长按星辉猫娘'],
+  ['右键小鲸鱼', '右键星辉猫娘'],
+  ['拖动小鲸鱼', '拖动星辉猫娘'],
+  ['按住小鲸鱼', '按住星辉猫娘'],
+  ['点击小鲸鱼', '点击星辉猫娘'],
+  ['小鲸鱼', '星辉猫娘'],
+  ['DeepSeek 余额', 'Antigravity 周额度'],
+  ['DeepSeek余额', 'Antigravity 周额度'],
+  ['DeepSeek 账户', 'Antigravity 账号'],
+  ['DeepSeek 官方', 'Antigravity'],
+  ['余额预警', '周额度预警'],
+  ['点角色（鲸鱼）', '点角色（星辉猫娘）'],
+  ['#203170', '#5b46b2']
+];
+
+let totalCopyCount = 0;
+for (const [from, to] of copyReplacements) {
+  const parts = src.split(from);
+  if (parts.length > 1) {
+    totalCopyCount += parts.length - 1;
+    src = parts.join(to);
+  }
+}
+console.log(`[build-widget] OK: cleaned ${totalCopyCount} DSH/DeepSeek/Whale/blue UI occurrences (preserved 哦鲸鲸...)`);
+
+// Guard: verify classic 哦鲸鲸... is still intact!
+if (!src.includes('哦鲸鲸...')) {
+  throw new Error('[build-widget] Safety guard failed: 哦鲸鲸... was accidentally removed!');
+}
 
 fs.writeFileSync(OUT_WIDGET, src, 'utf8');
 console.log(`[build-widget] Wrote ${OUT_WIDGET} (${src.length} bytes)`);

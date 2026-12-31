@@ -97,13 +97,13 @@
       call(ctx,'status',{anchor:kernel('anchor')}).then(sync,function () {
         if (stopped) return
         if (busy && ++failures<6) {timer=ctx.setTimeout(poll,500);return}
-        show();busy=false;message('桌面服务未连接，请重启 DSH 后重试')
+        show();busy=false;message('桌面服务未连接，请重启 Antigravity 后重试')
       }).finally(function () {polling=false})
     }
     function start(side,handoff,resume) {
       if (busy || stopped) return
       var widget=ctx.widget.getRoot()
-      if (!widget && !resume) return message('请先打开一个 DSH 对话')
+      if (!widget && !resume) return message('请先打开一个 Antigravity 对话')
       busy=true
       var role='default'
       try { role=localStorage.getItem('dshw-role') || role } catch {}
@@ -204,7 +204,7 @@
       el.textContent=text;box.appendChild(el);return el
     }
     box.style.lineHeight='1.65'
-    add('p','启用后，按住挂件，将鼠标拖到 DSH 左下角或右下角停留 0.5 秒，进入桌面后松手放置。拖到输入框上沿中心停留 0.5 秒返回，也可以右键托盘图标返回。下次启动 DSH 时将自动恢复上次的模式和位置。')
+    add('p','启用后，按住挂件，将鼠标拖到 Antigravity 左下角或右下角停留 0.5 秒，进入桌面后松手放置。拖到输入框上沿中心停留 0.5 秒返回，也可以右键托盘图标返回。下次启动 Antigravity 时将自动恢复上次的模式和位置。')
     var status=add('p','检查桌面组件…')
     var button=add('button','检查中')
     button.disabled=true
@@ -222,7 +222,7 @@
     check.type='checkbox';check.checked=!!ctx.settings.get().systemHands
     label.prepend(check)
     check.disabled=win.navigator.platform.indexOf('Win')!==0
-    add('p','仅在手手打字 MOD 已启用时生效。默认关闭。开启后在本机按键盘分区驱动手手，不记录输入内容。关闭时仅同步 DSH 内的打字动作。')
+    add('p','仅在手手打字 MOD 已启用时生效。默认关闭。开启后在本机按键盘分区驱动手手，不记录输入内容。关闭时仅同步 Antigravity 内的打字动作。')
     check.onchange=function(){ctx.settings.set('systemHands',check.checked).then(function(r){if(r && r.ok===false) check.checked=!check.checked})}
     var dead=false, timer
     function draw(s) {
@@ -239,7 +239,7 @@
     }
     function update(action) {
       if(timer) ctx.clearTimeout(timer)
-      call(ctx,action).then(draw,function(e){status.textContent='桌面服务不可用，请重启 DSH。'+e.message})
+      call(ctx,action).then(draw,function(e){status.textContent='桌面服务不可用，请重启 Antigravity。'+e.message})
     }
     panel={draw:draw,status:status}
     update('status')

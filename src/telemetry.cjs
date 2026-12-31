@@ -449,7 +449,7 @@ function createTelemetryClient(options = {}) {
 
   async function refreshTrajectories(force = false) {
     const now = Date.now();
-    if (!force && now - trajCache.fetchedAt < 2500) {
+    if (!force && now - trajCache.fetchedAt < 600) {
       return trajCache;
     }
     const res = await callRpc('GetAllCascadeTrajectories', {}, 3000);

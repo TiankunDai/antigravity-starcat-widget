@@ -125,47 +125,27 @@ const MERGED_RANDOM_LINES = [
 function createDefaultBubbleConfig() {
   return {
     v: 2,
+    starcatRev: 2,
     items: [
       {
         kind: 'custom',
         modules: [
           {
             type: 'balance',
-            size: 10,
+            view: 'bar',
+            size: 6,
             bold: true,
-            rgb: 'galaxy',
-            color: '#9395eb',
+            color: '#6247b8',
             tpl: '周额度 {weekly_pct}%',
             row: 1
           },
           {
             type: 'today',
+            view: 'bar',
             size: 4,
-            color: '#d38cec',
-            tpl: '周重置 {weekly_reset} · 5h {five_h_pct}% ({five_h_reset})',
+            color: '#7c5ce0',
+            tpl: '5h {five_h_pct}% · {five_h_reset}',
             row: 2
-          },
-          {
-            type: 'peak',
-            size: 3,
-            bold: true,
-            peakColor: '#ffffff',
-            offColor: '#ffffff',
-            peakBgRgb: 'rouge',
-            offBgRgb: 'galaxy',
-            peakStyle: 'mini',
-            tpl: '{status}',
-            row: 3
-          },
-          {
-            type: 'peak',
-            size: 3,
-            bold: true,
-            peakColor: '#e4447c',
-            offColor: '#9395eb',
-            peakStyle: 'count',
-            tpl: '{countdown}',
-            row: 3
           }
         ],
         durationMs: 6000
@@ -176,6 +156,7 @@ function createDefaultBubbleConfig() {
           {
             type: 'random',
             size: 8,
+            color: '#6247b8',
             lineExpressions: false,
             lines: JSON.parse(JSON.stringify(MERGED_RANDOM_LINES))
           }

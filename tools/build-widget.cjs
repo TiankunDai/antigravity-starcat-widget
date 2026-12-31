@@ -63,6 +63,12 @@ replaceExact(
   `var DEFAULT_PRESS_GROUP = 'nya'`
 );
 
+replaceExact(
+  'roleBtnLabel default StarCat',
+  `roleBtnLabel.textContent = '小鲸鱼(冬装)'`,
+  `roleBtnLabel.textContent = '星辉猫娘'`
+);
+
 // 3. fmt() support percentage formatting cleanly for Antigravity quota
 replaceExact(
   'fmt() percent support',
@@ -278,6 +284,7 @@ try {
       '.dshwv-btn-primary, .dshwv-bubbtn-ok { background: linear-gradient(135deg, #7f82e6, #c27be0) !important; border-color: #9395eb !important; color: #ffffff !important; }',
       '.dshwv-check:checked { accent-color: #9395eb !important; }',
       'input[type="range"].dshwv-range { accent-color: #9395eb !important; }',
+      '.dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-custmenu { pointer-events: auto !important; }',
       '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .24s cubic-bezier(.22,1,.36,1); }'
     ].join('\\n')
     ;(document.head || document.documentElement).appendChild(st)

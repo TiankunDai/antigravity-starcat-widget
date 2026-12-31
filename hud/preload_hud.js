@@ -224,12 +224,14 @@
         try { (0, eval)(widgetRes.text); } catch (e) { console.error('[starcat] widget eval error:', e); }
       }
 
-      // Mount Whale-Widget kernel into a clean overlay host container
+      // Mount Whale-Widget kernel into a zero-size static overlay host (NO pointer-events:none!
+      // All Whale modals/masks mount inside .dshwv-layer under host and inherit pointer-events).
       let host = document.getElementById('starcat-widget-host');
       if (!host) {
         host = document.createElement('div');
         host.id = 'starcat-widget-host';
-        host.style.cssText = 'position:fixed;inset:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483600;';
+        host.setAttribute('data-whale-host', '1');
+        host.style.cssText = 'width:0;height:0;position:static;overflow:visible;';
         document.body.appendChild(host);
       }
 
@@ -310,8 +312,10 @@
             }
           }
 
-          // 3. Coordinate WCV Z-Order when widget menu/modal is open
-          const hasModal = Boolean(document.querySelector('.dshwv-menu.open, .dshwv-modal-backdrop, .dshwv-bubble-editor, .dshwv-role-editor'));
+          // 3. Coordinate WCV Z-Order when any Whale menu, dropdown, or modal is open
+          const hasModal = Boolean(document.querySelector(
+            '.dshwv-menu.open, .dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-rolelist.open, .dshwv-audiolist.open'
+          ));
           ipcRenderer.invoke('starcat:set-overlay-active', hasModal).catch(() => {});
         } catch {}
       }

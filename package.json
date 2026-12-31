@@ -1,6 +1,6 @@
 {
   "name": "antigravity-starcat-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "星辉猫娘 · Google Antigravity 右下角桌面挂件：基于 DeepSeek-Balance-Whale-Widget 引擎与 Antigravity Observer 遥测注入，支持周额度/5h 额度实时监控、合并随机图文池、五帧表情差分、自定义泡泡与角色编辑、多套音效及桌面模式/打字小手/音频踩点 MOD。",
   "license": "MIT",
   "author": "TiankunDai",

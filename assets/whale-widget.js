@@ -3209,7 +3209,7 @@ roleBtn.className = 'dshwv-rolebtn'
 roleBtn.title = '选择角色（角色 × 泡泡框组合）'
 var roleBtnLabel = document.createElement('span')
 roleBtnLabel.className = 'dshwv-btnlabel'
-roleBtnLabel.textContent = '小鲸鱼(冬装)'
+roleBtnLabel.textContent = '星辉猫娘'
 roleBtn.appendChild(roleBtnLabel)
 var rolePanel = document.createElement('div')
 rolePanel.className = 'dshwv-rolelist'
@@ -25800,6 +25800,7 @@ try {
       '.dshwv-btn-primary, .dshwv-bubbtn-ok { background: linear-gradient(135deg, #7f82e6, #c27be0) !important; border-color: #9395eb !important; color: #ffffff !important; }',
       '.dshwv-check:checked { accent-color: #9395eb !important; }',
       'input[type="range"].dshwv-range { accent-color: #9395eb !important; }',
+      '.dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-custmenu { pointer-events: auto !important; }',
       '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .24s cubic-bezier(.22,1,.36,1); }'
     ].join('\n')
     ;(document.head || document.documentElement).appendChild(st)

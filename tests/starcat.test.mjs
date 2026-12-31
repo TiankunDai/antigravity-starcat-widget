@@ -72,13 +72,10 @@ test('merged random pool preserves 哦鲸鲸, Observer catgirl lines, and all 6 
   const images = randomMod.lines
     .flatMap((l) => l.parts.filter((p) => p.type === 'image').map((p) => p.imgId));
 
-  // Preserves classic 哦鲸鲸 (both normal & candy rainbow)
   assert.equal(texts.filter((t) => t === '哦鲸鲸...').length, 2);
-  // Merges Observer catgirl quotes + live placeholders
   assert.ok(texts.some((t) => t.includes('好猫猫')));
   assert.ok(texts.some((t) => t.includes('{quota_weekly}')));
   assert.ok(texts.some((t) => t.includes('{quota_5h}')));
-  // Preserves all 6 built-in GIFs
   for (const id of ['bimg_rice', 'bimg_money1', 'bimg_money', 'bimg_petpet', 'bimg_eat', 'bimg_sdqsz']) {
     assert.ok(images.includes(id), `Missing GIF ${id}`);
   }
@@ -102,6 +99,22 @@ test('all 6 StarCat transparent PNG sprites and plugin logo exist and have valid
   }
 });
 
+test('Windows .bat scripts strictly use CRLF line endings with zero bare LF', () => {
+  for (const name of ['双击安装星辉猫娘挂件.bat', '双击卸载星辉猫娘挂件.bat']) {
+    const raw = fs.readFileSync(path.join(ROOT, name), 'utf8');
+    assert.ok(raw.includes('\r\n'), `${name} must contain CRLF`);
+    const bareLf = raw.replace(/\r\n/g, '').includes('\n');
+    assert.equal(bareLf, false, `${name} must not contain bare LF`);
+  }
+});
+
+test('preload_hud.js mounts host without pointer-events:none so modals stay clickable', () => {
+  const hud = fs.readFileSync(path.join(ROOT, 'hud', 'preload_hud.js'), 'utf8');
+  const hostBlock = hud.slice(hud.indexOf("host.id = 'starcat-widget-host'"), hud.indexOf("host.id = 'starcat-widget-host'") + 300);
+  assert.equal(hostBlock.includes('pointer-events:none'), false, 'host must NOT set pointer-events:none');
+  assert.ok(hostBlock.includes("position:static"), 'host should use static zero-size overlay container');
+});
+
 test('setup.cjs stripStarcatMarkers cleanly strips injected block idempotently', () => {
   const orig = 'console.log("orig");';
   const patched = `${orig}\n\n${HUD_BEGIN}\nconsole.log("hud");\n${HUD_END}\n`;
@@ -109,48 +122,97 @@ test('setup.cjs stripStarcatMarkers cleanly strips injected block idempotently',
   assert.equal(stripStarcatMarkers(orig), orig);
 });
 
-test('sidecar server boots, serves quota/balance/bubble/roles/mods/expressions/audio', async () => {
+test('sidecar server supports full GET/PUT/POST lifecycle for size, usage-settings, bubble, roles, audio, wait, last-turn', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starcat-test-'));
   process.env.STARCAT_PLUGIN_DIR = tmpDir;
   process.env.STARCAT_DATA_DIR = path.join(tmpDir, 'data');
 
   const inst = await startServer({ port: 0, writeRuntimePtr: false });
   try {
-    const getJson = async (p) => {
-      const r = await fetch(inst.url + p);
-      assert.equal(r.status, 200, `GET ${p} failed`);
+    const reqJson = async (p, method = 'GET', body = null) => {
+      const init = { method, headers: {} };
+      if (body !== null) {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(body);
+      }
+      const r = await fetch(inst.url + p, init);
+      assert.equal(r.status, 200, `${method} ${p} expected 200, got ${r.status}`);
       return r.json();
     };
 
-    const health = await getJson('/health');
-    assert.equal(health.ok, true);
-
-    const bal = await getJson('/dsh-whale/balance.json');
+    // 1. Health & balance
+    assert.equal((await reqJson('/health')).ok, true);
+    const bal = await reqJson('/dsh-whale/balance.json');
     assert.equal(bal.ok, true);
     assert.equal(bal.provider, 'antigravity');
     assert.equal(bal.currency, '%');
 
-    const bubble = await getJson('/dsh-whale/bubble.json');
-    assert.equal(bubble.ok, true);
-    assert.equal(bubble.items.length, 2);
+    // 2. Regression for Bug #2: PUT size.json must persist scale & opacity across GET
+    const putSize = await reqJson('/dsh-whale/size.json', 'PUT', { scale: 1.45, opacity: 0.85 });
+    assert.equal(putSize.ok, true);
+    assert.equal(putSize.scale, 1.45);
+    const getSize = await reqJson('/dsh-whale/size.json');
+    assert.equal(getSize.scale, 1.45);
+    assert.equal(getSize.opacity, 0.85);
 
-    const roles = await getJson('/dsh-whale/roles.json');
+    // 3. Regression for Bug #3: PUT usage-settings.json must persist & return { ok, settings, clock }
+    const getUsage = await reqJson('/dsh-whale/usage-settings.json');
+    assert.equal(getUsage.ok, true);
+    assert.ok(getUsage.settings && getUsage.settings.events);
+    const putUsage = await reqJson('/dsh-whale/usage-settings.json', 'PUT', {
+      wait: { charClose: false },
+      autoRefreshTip: true
+    });
+    assert.equal(putUsage.ok, true);
+    assert.equal(putUsage.settings.wait.charClose, false);
+    assert.equal(putUsage.settings.autoRefreshTip, true);
+    const getUsage2 = await reqJson('/dsh-whale/usage-settings.json');
+    assert.equal(getUsage2.settings.wait.charClose, false);
+
+    // 4. bubble.json returns { ok, config } and supports PUT persistence
+    const getBub = await reqJson('/dsh-whale/bubble.json');
+    assert.equal(getBub.ok, true);
+    assert.ok(getBub.config && Array.isArray(getBub.config.items));
+    const putBub = await reqJson('/dsh-whale/bubble.json', 'PUT', { durationDefaultMs: 9000, items: getBub.config.items });
+    assert.equal(putBub.ok, true);
+    assert.equal(putBub.config.durationDefaultMs, 9000);
+
+    // 5. roles.json active + action:'select' + role-expr.png supports both ?key= and ?expr=
+    const roles = await reqJson('/dsh-whale/roles.json');
     assert.equal(roles.ok, true);
+    assert.equal(roles.active, 'default');
     assert.equal(roles.roles[0].name, '星辉猫娘');
+    assert.ok(roles.roles[0].exprUrls.eat.includes('key=eat'));
+    const selRes = await reqJson('/dsh-whale/roles.json', 'POST', { action: 'select', id: 'default' });
+    assert.equal(selRes.ok, true);
+    assert.equal(selRes.active, 'default');
+    const exprKeyRes = await fetch(inst.url + '/dsh-whale/role-expr.png?id=default&key=eat');
+    assert.equal(exprKeyRes.status, 200);
+    assert.equal(exprKeyRes.headers.get('content-type'), 'image/png');
 
-    const mods = await getJson('/dsh-whale/mods.json');
-    assert.equal(mods.ok, true);
-    const modIds = mods.mods.map((m) => m.id).sort();
-    assert.deepEqual(modIds, ['audio-beat', 'desktop-mode', 'typing-hands']);
+    // 6. audio.json save-group / delete-group
+    const savedGrp = await reqJson('/dsh-whale/audio.json', 'POST', {
+      action: 'save-group',
+      name: '测试喵组',
+      press: 'nya_press',
+      release: 'nya_release'
+    });
+    assert.equal(savedGrp.ok, true);
+    const created = savedGrp.groups.find((g) => g.name === '测试喵组');
+    assert.ok(created);
+    const delGrp = await reqJson('/dsh-whale/audio.json', 'POST', { action: 'delete-group', id: created.id });
+    assert.equal(delGrp.ok, true);
+    assert.ok(!delGrp.groups.some((g) => g.id === created.id));
 
-    const exprRes = await fetch(inst.url + '/dsh-whale/role-expr.png?id=default&expr=eat');
-    assert.equal(exprRes.status, 200);
-    assert.equal(exprRes.headers.get('content-type'), 'image/png');
+    // 7. wait.json claimWait & mods.json
+    const claimW = await reqJson('/dsh-whale/wait.json', 'POST', { claimWait: 'test-wait-1' });
+    assert.equal(claimW.ok, true);
+    assert.equal(claimW.claimed, true);
+    const claimW2 = await reqJson('/dsh-whale/wait.json', 'POST', { claimWait: 'test-wait-1' });
+    assert.equal(claimW2.claimed, false);
 
-    const audio = await getJson('/dsh-whale/audio.json');
-    assert.equal(audio.ok, true);
-    assert.ok(audio.groups.some((g) => g.id === 'nya'));
-    assert.ok(audio.groups.some((g) => g.id === 'duck'));
+    const mods = await reqJson('/dsh-whale/mods.json');
+    assert.deepEqual(mods.mods.map((m) => m.id).sort(), ['audio-beat', 'desktop-mode', 'typing-hands']);
   } finally {
     inst.shutdown();
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}

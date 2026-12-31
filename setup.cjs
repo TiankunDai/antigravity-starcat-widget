@@ -65,7 +65,21 @@ function copyDirRecursive(src, dest) {
   }
 }
 
+function stopRunningSidecar() {
+  const ptrPath = path.join(PLUGIN_DEST_DIR, 'runtime_server.json');
+  try {
+    if (!fs.existsSync(ptrPath)) return;
+    const info = JSON.parse(fs.readFileSync(ptrPath, 'utf8'));
+    const pid = Number(info && info.pid);
+    if (pid > 0 && pid !== process.pid) {
+      try { process.kill(pid, 'SIGTERM'); } catch {}
+    }
+    try { fs.rmSync(ptrPath, { force: true }); } catch {}
+  } catch {}
+}
+
 function installPluginFiles() {
+  stopRunningSidecar();
   fs.mkdirSync(PLUGIN_DEST_DIR, { recursive: true });
   for (const f of ['plugin.json', 'README.md', 'LICENSE']) {
     const src = path.join(REPO_ROOT, f);

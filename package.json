@@ -1,0 +1,23 @@
+{
+  "name": "antigravity-starcat-widget",
+  "version": "1.0.0",
+  "description": "星辉猫娘 · Google Antigravity 右下角桌面挂件：基于 DeepSeek-Balance-Whale-Widget 引擎与 Antigravity Observer 遥测注入，支持周额度/5h 额度实时监控、合并随机图文池、五帧表情差分、自定义泡泡与角色编辑、多套音效及桌面模式/打字小手/音频踩点 MOD。",
+  "license": "MIT",
+  "author": "TiankunDai",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check setup.cjs && node --check src/asar_patcher.js && node --check src/telemetry.cjs && node --check src/merged-quotes.cjs && node --check sidecars/starcat-widget/server.cjs && node --check hud/main_bridge.js && node --check hud/preload_hud.js && node --check assets/whale-mods.js && node --check assets/whale-widget.js",
+    "install-hud": "node setup.cjs install",
+    "uninstall-hud": "node setup.cjs uninstall",
+    "doctor": "node setup.cjs doctor"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "starcat",
+    "gemini",
+    "quota",
+    "widget",
+    "desktop-pet"
+  ]
+}

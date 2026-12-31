@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": [
+    "server.cjs"
+  ],
+  "restart_policy": "always",
+  "display_name": "星辉猫娘额度挂件",
+  "description": "为 Antigravity 应用内星辉猫娘挂件与桌面模式提供周额度/5h 额度遥测、事件状态、角色/泡泡配置、音频与 MOD 宿主服务。",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "星辉猫娘挂件状态",
+    "views": [
+      {
+        "id": "starcat-status",
+        "title": "星辉猫娘",
+        "path": "/",
+        "icon": "sparkles"
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>星辉猫娘挂件状态</title>
+  <style>
+    :root {
+      --bg: #161530;
+      --card: #232153;
+      --border: rgba(147, 149, 235, 0.35);
+      --primary: #9395eb;
+      --accent: #d38cec;
+      --gold: #fccf93;
+      --text: #f3f1ff;
+      --muted: #b6b4df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: "Microsoft YaHei", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #2e2968 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .card {
+      max-width: 560px;
+      margin: 0 auto;
+      background: rgba(35, 33, 83, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(10, 9, 28, 0.45);
+    }
+    .head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .head img { width: 54px; height: 54px; border-radius: 14px; background: rgba(147, 149, 235, 0.16); border: 1px solid var(--border); object-fit: contain; }
+    h1 { font-size: 17px; margin: 0; background: linear-gradient(90deg, #9395eb, #d38cec, #fccf93); -webkit-background-clip: text; color: transparent; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .box { background: rgba(20, 18, 48, 0.65); border: 1px solid rgba(147, 149, 235, 0.2); border-radius: 12px; padding: 12px; }
+    .k { font-size: 11px; color: var(--muted); }
+    .v { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--gold); }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 999px; transition: width .3s ease; }
+    .foot { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    button { background: linear-gradient(135deg, #6f72db, #b36fd6); color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    button:hover { filter: brightness(1.08); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <img src="/dsh-whale/image.png" alt="星辉猫娘" />
+      <div>
+        <h1>星辉猫娘额度挂件 · Sidecar</h1>
+        <div class="sub" id="status">正在连接 Antigravity 遥测…</div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="box">
+        <div class="k">周额度剩余（主显示）</div>
+        <div class="v" id="weekly">--%</div>
+        <div class="bar"><i id="weeklyBar" style="width:0%"></i></div>
+        <div class="hint" id="weeklyReset">等待同步</div>
+      </div>
+      <div class="box">
+        <div class="k">5h 额度剩余</div>
+        <div class="v" id="fiveH">--%</div>
+        <div class="bar"><i id="fiveHBar" style="width:0%"></i></div>
+        <div class="hint" id="fiveHReset">等待同步</div>
+      </div>
+    </div>
+    <div class="foot">
+      <span id="meta">模型：-- · 状态：待机</span>
+      <button id="refresh">立即刷新</button>
+    </div>
+  </div>
+  <script>
+    async function load() {
+      try {
+        const r = await fetch('/dsh-whale/quota.json?force=1', { cache: 'no-store' });
+        const d = await r.json();
+        document.getElementById('status').textContent = d.connected
+          ? ('已连接 Antigravity Language Server · ' + (d.modelLabel || 'Gemini'))
+          : (d.error || '等待 Antigravity Language Server 就绪…');
+        const wp = d.weekly && typeof d.weekly.remainingPct === 'number' ? d.weekly.remainingPct : null;
+        const fp = d.fiveH && typeof d.fiveH.remainingPct === 'number' ? d.fiveH.remainingPct : null;
+        document.getElementById('weekly').textContent = wp == null ? '--%' : (wp.toFixed(1) + '%');
+        document.getElementById('weeklyBar').style.width = (wp == null ? 0 : Math.max(0, Math.min(100, wp))) + '%';
+        document.getElementById('weeklyReset').textContent = (d.weekly && d.weekly.resetCountdown) ? ('重置：' + d.weekly.resetCountdown) : '暂无重置时间';
+        document.getElementById('fiveH').textContent = fp == null ? '--%' : (fp.toFixed(1) + '%');
+        document.getElementById('fiveHBar').style.width = (fp == null ? 0 : Math.max(0, Math.min(100, fp))) + '%';
+        document.getElementById('fiveHReset').textContent = (d.fiveH && d.fiveH.resetCountdown) ? ('重置：' + d.fiveH.resetCountdown) : '暂无重置时间';
+        const stateText = d.waiting ? '待确认' : (d.isThinking ? '思考中' : '待机');
+        document.getElementById('meta').textContent = '模型：' + (d.modelLabel || '--') + ' · 状态：' + stateText;
+      } catch (e) {
+        document.getElementById('status').textContent = '读取失败：' + e.message;
+      }
+    }
+    document.getElementById('refresh').addEventListener('click', load);
+    load();
+    setInterval(load, 8000);
+  </script>
+</body>
+</html>

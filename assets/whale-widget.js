@@ -3463,8 +3463,8 @@ if (window.whalePet) {
   var desktopHomeBtn = document.createElement('button')
   desktopHomeBtn.type = 'button'
   desktopHomeBtn.className = 'dshwv-menuhome'
-  desktopHomeBtn.textContent = '↩ 回到 DSH'
-  desktopHomeBtn.title = '将挂件移回 DSH 输入框上方'
+  desktopHomeBtn.textContent = '↩ 回到 Antigravity'
+  desktopHomeBtn.title = '将挂件移回 Antigravity 窗口内'
   desktopHomeBtn.addEventListener('click',function (e) {
     e.stopPropagation()
     desktopHomeBtn.disabled=true
@@ -4532,8 +4532,7 @@ function aboutRender() {
   secStart('运行环境')
   row('客户端', aboutClientKind(true), '客户端: ' + aboutClientKind() + '（判定来源: ' + ((d.client && d.client.via) || '前端 UA 兜底') + '）' + (r.profile ? ' · profile ' + r.profile : ''))
   row('平台 / Node', (r.platform || '?') + ' ' + (r.arch || '?') + ' · ' + (r.node || '?'), '平台: ' + (r.platform || '?') + ' ' + (r.arch || '?') + ' · Node ' + (r.node || '?'))
-  row('DSH 版本', dshVer || '未知', 'DSH: ' + (dshVer || 'unknown') + (r.profile ? ' · profile ' + r.profile : '') + ' · 数据目录 ' + (r.dataHome || '?') +
-    ' · 来源: ' + (aboutBootVersion() ? '页面 __DSH_BOOT__' : '宿主读取'))
+  row('宿主平台', 'Google Antigravity', '平台: Google Antigravity · 数据目录 ' + (d.dataDir || r.dataHome || '?'))
   // v803（用户要求）：「挂件已运行」也改成**点击刷新**（不再复制）—— 它是"活"的数字。
   //   v805：只刷新这一行（重新读一次 about.json，但不重画整个面板）。
   actRow('挂件已运行', aboutFmtUptime(r.uptimeSec),
@@ -4549,24 +4548,10 @@ function aboutRender() {
   ;(d.data || []).forEach(function (f) {
     row(f.label, aboutShortOf(f), aboutFileFull(f.label, f), f.found ? '' : 'dshwv-about-bad')
   })
-  secStart('记账与诊断')
-  if (d.ledger && d.ledger.error) row('记账', '读取失败', '记账: 读取失败 ' + d.ledger.error, 'dshwv-about-bad')
-  else if (d.ledger) {
-    var lg = []
-    lg.push(d.ledger.days + ' 天')
-    if (d.ledger.lastObservedAt) lg.push('观测 ' + aboutShortTime(d.ledger.lastObservedAt))
-    if (d.ledger.todayPartial) lg.push('今日部分数据')
-    if (d.ledger.needsReview) lg.push('有待核对')
-    row('记账', lg.join(' · '), '记账: 已记录 ' + d.ledger.days + ' 天 · 最近观测 ' + aboutFmtTime(d.ledger.lastObservedAt) +
-      (d.ledger.todayPartial ? ' · 今日为部分数据' : ' · 今日完整') + (d.ledger.needsReview ? ' · 有待核对调整' : ' · 无待核对'),
-      d.ledger.todayPartial || d.ledger.needsReview ? 'dshwv-about-bad' : '')
-  } else row('记账', '不可用', '记账: 不可用')
-  if (d.balance) {
-    row('余额取数', (d.balance.ok ? '成功' : '失败') + (d.balance.ms != null ? ' · ' + d.balance.ms + ' ms' : '') + (d.balance.at ? ' · ' + aboutShortTime(d.balance.at) : ''),
-      '余额取数: ' + (d.balance.ok ? '成功' : '失败') + ' · ' + (d.balance.ms != null ? d.balance.ms + ' ms' : '耗时未知') + ' · ' + aboutFmtTime(d.balance.at) + (d.balance.error ? (' · ' + d.balance.error) : ''),
-      d.balance.ok ? 'dshwv-about-ok' : 'dshwv-about-bad')
-    if (d.balance.error) row('余额失败原因', String(d.balance.error).slice(0, 22) + (String(d.balance.error).length > 22 ? '…' : ''), '余额失败原因: ' + d.balance.error, 'dshwv-about-bad')
-  } else row('余额取数', '本次会话尚未取过', '余额取数: 本次会话尚未取过（点一次鲸鱼会触发）')
+  secStart('诊断与遥测')
+  row('额度遥测', (state && state.antigravity && state.antigravity.connected) ? '已连接' : '等待同步',
+    'Antigravity Language Server 遥测状态',
+    (state && state.antigravity && state.antigravity.connected) ? 'dshwv-about-ok' : '')
   // v798 起：打开面板时自动跑一次；v802（用户要求）：这两行**不复制**，点击 = 重新执行。
   actRow('自检', aboutSelfResult || '检查中…',
     '点击重新自检：只从浏览器访问本机三条插件路由（不联网、不耗 token）' + (aboutSelfDetail ? ('\n上次：' + aboutSelfDetail) : ''),
@@ -4585,8 +4570,8 @@ function aboutRender() {
     bb.addEventListener('click', function (e) { e.stopPropagation(); fn() })
     acts.appendChild(bb)
   }
-  btn('仓库', function () { aboutOpenLink('https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget') })
-  btn('更新日志', function () { aboutOpenLink('https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/releases') })
+  btn('仓库', function () { aboutOpenLink('https://github.com/TiankunDai/antigravity-starcat-widget') })
+  btn('更新日志', function () { aboutOpenLink('https://github.com/TiankunDai/antigravity-starcat-widget/commits/main') })
   btn('复制诊断信息', function () { aboutCopyText(aboutDiagText(aboutData)) }, true)
   el.appendChild(acts)
   el.appendChild(aboutEl('div', 'dshwv-about-note', '点任意一行复制该行；每节标题右侧可整节复制。自检只访问本机三条插件路由（不联网、不耗 token）。前端改动需 Ctrl+F5，宿主改动需重启服务。'))
@@ -9250,12 +9235,9 @@ function usageTodayKeyStr() {
 function usageRemindDefaultLines(isAlert) {
   if (isAlert) {
     return [
-      { type: 'text', text: '老大~你的DS余额', size: 5, bold: true },
-      { type: 'text', text: '已经不足', size: 5, bold: true, row: 2 },
-      { type: 'text', text: '{currency}{below}', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
-      { type: 'text', text: '啦~', size: 5, bold: true, row: 2 },
+      { type: 'text', text: '老大~ 你的 Antigravity 周额度', size: 5, bold: true },
+      { type: 'text', text: '已低于 {below}% 啦~', size: 5, bold: true, rgb: 'rouge', color: '', bgRgb: '', bg: '', row: 2 },
       { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 },
-      { type: 'link', text: '>> 喂 点 米 <<', url: 'https://platform.deepseek.com/top_up', size: 1, color: '#ffffff', rgb: '', bgRgb: 'indigo', bg: '', bold: true, ul: false },
     ]
   }
   return [
@@ -9513,6 +9495,7 @@ function currencySymbol(code) {
   return !code || code === 'CNY' ? '¥' : code === 'USD' ? '$' : String(code) + ' '
 }
 function thresholdCurrency(cfg, m) {
+  if (state && (state.antigravity || state.currency === '%')) return '%'
   // 旧内置阈值以元填写。自定义渠道沿用配置币种，不能随接口临时返回的钱包改变。
   var legacy = m && m.id !== 'deepseek' && (m.configuredCurrency || m.currency)
   return String(cfg && cfg.currency || legacy || 'CNY').toUpperCase()
@@ -9535,6 +9518,7 @@ function estimateText(amount, currency, wallet) {
 }
 function compareReminder(value, source, cfg, m, kind) {
   if (value == null || !isFinite(Number(value))) return null
+  if (source === '%' || (state && (state.antigravity || state.currency === '%'))) return Number(value)
   var target = thresholdCurrency(cfg,m)
   var converted = apiConvertMoney(value, source, target, usdRateFor(m))
   if (converted == null) {
@@ -11054,19 +11038,27 @@ function bubbleDefaultFirstModules() {
   {
     "type": "balance",
     "view": "bar",
-    "size": 6,
+    "size": 11,
     "bold": true,
     "color": "#6247b8",
-    "tpl": "周额度 {weekly_pct}%",
+    "tpl": "✦ 周额度",
     "row": 1
   },
   {
     "type": "today",
     "view": "bar",
-    "size": 4,
+    "size": 8,
     "color": "#7c5ce0",
-    "tpl": "5h {five_h_pct}% · {five_h_reset}",
+    "tpl": "5h 额度",
     "row": 2
+  },
+  {
+    "type": "today",
+    "view": "text",
+    "size": 4,
+    "color": "#8f7cc8",
+    "tpl": "{model} · 本轮 周{turn_weekly} / 5h{turn_5h}",
+    "row": 3
   }
 
   ]
@@ -11080,19 +11072,27 @@ var BUBBLE_DEFAULT_ITEMS = [
       {
         "type": "balance",
         "view": "bar",
-        "size": 6,
+        "size": 11,
         "bold": true,
         "color": "#6247b8",
-        "tpl": "周额度 {weekly_pct}%",
+        "tpl": "✦ 周额度",
         "row": 1
       },
       {
         "type": "today",
         "view": "bar",
-        "size": 4,
+        "size": 8,
         "color": "#7c5ce0",
-        "tpl": "5h {five_h_pct}% · {five_h_reset}",
+        "tpl": "5h 额度",
         "row": 2
+      },
+      {
+        "type": "today",
+        "view": "text",
+        "size": 4,
+        "color": "#8f7cc8",
+        "tpl": "{model} · 本轮 周{turn_weekly} / 5h{turn_5h}",
+        "row": 3
       }
     ],
     "durationMs": 6000
@@ -13685,22 +13685,11 @@ function bubbleStatEnabled(def) {
 function renderBubblePal() {
   bubblePalEl.innerHTML = ''
   var defs = [
-    { key: 'text', label: '文本', cb: function () { bubbleModuleAdd({ type: 'text', text: '新内容', size: 6, bold: true }) } },
-    { key: 'balance', label: '总余额(充值金额+赠金)', pin: true, cb: function () { bubbleModuleAdd({ type: 'balance', size: 11, tpl: '{balance_ds}' }) } },
-    // v782：把「总余额」拆出的两个分量各自做成模块 —— 赠金（未过期赠送余额）与充值余额。
-    //   ⚠️ 上面那条 `balance` / `{balance_ds}` 的**代码名字与行为一律不动**（历史泡泡与已保存的模块里
-    //   存的是 type/tpl 字面量，改代码名会让老内容显示不出来）；v787 只按用户要求改了**显示文案**。
-    { key: 'bonus', label: '赠金', pin: true, cb: function () { bubbleModuleAdd({ type: 'bonus', size: 11, tpl: '{bonus_ds}' }) } },
-    { key: 'recharge', label: '充值余额', pin: true, cb: function () { bubbleModuleAdd({ type: 'recharge', size: 11, tpl: '{recharge_ds}' }) } },
-    { key: 'today', label: '今日已用', pin: true, cb: function () { bubbleModuleAdd({ type: 'today', size: 1, tpl: '今日已用 {expense_ds}' }) } },
-    { key: 'peak', label: '峰谷时段', pin: true, cb: function () { bubbleModuleAdd({ type: 'peak', size: 4, peakColor: '#e0433f', offColor: '#2fa24c', tpl: '{status}' }) } },
-    { key: 'nextname', label: '下一时段名称', pin: true, cb: function () { bubbleModuleAdd({ type: 'peak', peakNext: true, size: 4, peakColor: '#e0433f', offColor: '#2fa24c', tpl: '{status}' }) } },
-    { key: 'nextpeak', label: '时段倒计时', pin: true, cb: function () { bubbleModuleAdd({ type: 'peak', size: 6, bold: true, peakStyle: 'count', peakColor: '#e0433f', offColor: '#2fa24c', tpl: '{countdown}' }) } },
-    // v768：对话名模块（内容 = 当前对话标题；「保留长度」可在模块编辑器里改）
+    { key: 'text', label: '文本', cb: function () { bubbleModuleAdd({ type: 'text', text: '新内容', size: 6, bold: true, color: '#6247b8' }) } },
+    { key: 'balance', label: 'Antigravity 周额度（条形）', pin: true, cb: function () { bubbleModuleAdd({ type: 'balance', view: 'bar', size: 11, bold: true, color: '#6247b8', tpl: '✦ 周额度' }) } },
+    { key: 'today', label: '5h 额度（条形）', pin: true, cb: function () { bubbleModuleAdd({ type: 'today', view: 'bar', size: 8, color: '#7c5ce0', tpl: '5h 额度' }) } },
     { key: 'session', label: '对话名', pin: true, cb: function () { bubbleModuleAdd({ type: 'session', size: 4, bold: true, tpl: '{session}', len: WAIT_SESSION_MAX }) } },
     { key: 'random', label: '随机语句/图片', cb: function () { bubbleModuleAdd(bubbleCloneModule(bubbleDefaultSecondModules()[0])) } },
-    {key:'subscription',label:'额度订阅',cb:function () { bubbleModuleAdd(newSubscriptionModule()) }},
-    {key:'token',label:'token以及用量',cb:function () { bubbleModuleAdd(newTokenModule()) }},
     { key: 'link', label: '超链接', cb: function () { bubbleModuleAdd(bubblePaletteModule('link')) } },
     { key: 'image', label: '图片/动图', cb: function () { bubblePickImageToAdd() } },
     { key: 'randimg', label: '随机图片', cb: function () { bubbleModuleNew({ type: 'randimg', imgs: [], imgScale: 1 }) } },
@@ -22550,13 +22539,13 @@ function bubbleRowsTo(parentEl, mods) {
   var ROW_MAX = 6 // 泡泡行数上限(维持旧版)
   var MOD_MAX = 6 // 每行模块数上限(F2)
   // —— 单个模块 → 行内块:样式/底色/跑马灯逐模块独立,与旧版“整行样式”完全一致 ——
-  function starcatBuildQuotaBar(kind) {
+  function starcatBuildQuotaBar(m, kind, rowContent) {
     var ag = (state && state.antigravity) || null
     var isWeekly = kind === 'weekly'
     var pct = null
     var reset = ''
     var isLow = false
-    if (ag) {
+    if (ag && ag.connected !== false) {
       if (isWeekly) {
         pct = (ag.weekly && typeof ag.weekly.remainingPct === 'number') ? ag.weekly.remainingPct : (typeof ag.balanceNum === 'number' ? ag.balanceNum : null)
         reset = ag.weeklyReset || (ag.weekly && ag.weekly.resetCountdown) || ''
@@ -22571,11 +22560,32 @@ function bubbleRowsTo(parentEl, mods) {
     var pctText = pct === null ? '--%' : (pct.toFixed(1) + '%')
     var box = document.createElement('div')
     box.className = 'dshwv-trow starcat-qbar' + (isWeekly ? ' starcat-qbar-main' : ' starcat-qbar-sub') + (isLow ? ' is-low' : '')
+    var effSize = Number(m && m.size)
+    if (!isFinite(effSize) || effSize < 1) effSize = isWeekly ? 11 : 8
+    box.style.fontSize = 'calc(var(--dshw-u) * ' + bubbleModuleFontU(effSize) + ')'
+    if (m && m.bold === false) {
+      box.style.setProperty('--sc-fw', '500')
+      box.style.setProperty('--sc-fw-pct', '600')
+    } else if (m && m.bold) {
+      box.style.setProperty('--sc-fw', '800')
+      box.style.setProperty('--sc-fw-pct', '900')
+    }
+    if (m && m.italic) box.style.fontStyle = 'italic'
+    if (m && m.ul) box.style.textDecoration = 'underline'
+    if (m && m.fontFamily) box.style.fontFamily = m.fontFamily
+
     var head = document.createElement('div')
     head.className = 'starcat-qbar-head'
     var lbl = document.createElement('span')
     lbl.className = 'starcat-qbar-label'
-    lbl.textContent = isWeekly ? '✦ 周额度' : '5h 额度'
+    var customTpl = (m && typeof m.tpl === 'string' && m.tpl.trim()) ? m.tpl.trim() : ''
+    if (customTpl && customTpl.indexOf('{') < 0) {
+      lbl.textContent = customTpl
+    } else if (customTpl && rowContent && rowContent.txt && customTpl !== '{balance_ds}' && customTpl !== '今日已用 {expense_ds}') {
+      lbl.textContent = String(rowContent.txt)
+    } else {
+      lbl.textContent = isWeekly ? '✦ 周额度' : '5h 额度'
+    }
     var right = document.createElement('span')
     right.className = 'starcat-qbar-right'
     var num = document.createElement('span')
@@ -22590,11 +22600,32 @@ function bubbleRowsTo(parentEl, mods) {
     }
     head.appendChild(lbl)
     head.appendChild(right)
+
     var track = document.createElement('div')
     track.className = 'starcat-qbar-track'
     var fill = document.createElement('div')
     fill.className = 'starcat-qbar-fill'
     fill.style.width = fillW + '%'
+
+    var rgbScheme = m && m.rgb ? (m.rgb === true ? 'macaron' : String(m.rgb)) : ''
+    if (rgbScheme && bubbleRgbSchemeOk(rgbScheme)) {
+      lbl.classList.add('dshwv-rgb', 'dshwv-rgb-' + rgbScheme)
+      num.classList.add('dshwv-rgb', 'dshwv-rgb-' + rgbScheme)
+      fill.classList.add('dshwv-bgrgb', 'dshwv-bgrgb-' + rgbScheme)
+      fill.style.animationDuration = '2.6s'
+    } else if (m && m.color && !isLow) {
+      lbl.style.color = m.color
+      num.style.color = m.color
+      if (m.color.toLowerCase() !== '#6247b8' && m.color.toLowerCase() !== '#7c5ce0') {
+        fill.style.background = m.color
+      }
+    }
+    if (m && m.bgRgb && bubbleRgbSchemeOk(String(m.bgRgb))) {
+      track.classList.add('dshwv-bgrgb', 'dshwv-bgrgb-' + String(m.bgRgb))
+    } else if (m && m.bg) {
+      track.style.background = m.bg
+    }
+
     track.appendChild(fill)
     box.appendChild(head)
     box.appendChild(track)
@@ -22602,7 +22633,7 @@ function bubbleRowsTo(parentEl, mods) {
   }
   function blockOf(m, rowContent) {
     if ((m.type === 'balance' || m.type === 'today') && !bubbleIsModelMod(m) && m.view !== 'text') {
-      var qbar = starcatBuildQuotaBar(m.type === 'balance' ? 'weekly' : 'fiveH')
+      var qbar = starcatBuildQuotaBar(m, m.type === 'balance' ? 'weekly' : 'fiveH', rowContent)
       return { el: qbar, tx: qbar, mod: m, meter: true }
     }
     if (m.type === 'subscription' && m.view === 'bar') {
@@ -23435,6 +23466,7 @@ function dshwFitAmount(el, text) {
   } catch (err) { try { el.textContent = text } catch (e) {} }
 }
 function fmt(balance, currency) {
+  if (balance == null || balance === '') return currency === '%' ? '--%' : '--'
   var num = Number(balance)
   if (currency === '%') return (isFinite(num) ? num.toFixed(1) : '--') + '%'
   var fixed = isFinite(num) ? num.toFixed(2) : '--'
@@ -24493,9 +24525,9 @@ function refresh(manual) {
         syncBusinessClock(data.clock)
       }
       if (data && data.ok) {
-        var nb = Number(data.totalBalance)
+        var nb = (data.totalBalance !== null && data.totalBalance !== undefined && data.totalBalance !== '' && isFinite(Number(data.totalBalance))) ? Number(data.totalBalance) : null
         var nc = String(data.currency || 'CNY')
-        var changed = state.balance !== null && (nb !== state.balance || nc !== state.currency)
+        var changed = state.balance !== null && nb !== null && (nb !== state.balance || nc !== state.currency)
         var currencyChanged = state.currency !== null && nc !== state.currency
         state.balance = nb
         state.currency = nc
@@ -24520,7 +24552,7 @@ function refresh(manual) {
   setVersionLabel(data.versionLabel || data.version)
         state.peakNextChangeAt = isFinite(Number(data.peakNextChangeAt)) ? Number(data.peakNextChangeAt) : null
         state.peakHolidays = Array.isArray(data.peakHolidays) ? data.peakHolidays : null
-        checkUsageAlerts(nb, state.todayUsage)
+        if (nb !== null && data.connected !== false && !data.stale) checkUsageAlerts(nb, state.todayUsage)
         if (changed && !currencyChanged) {
           if (!manual && (usageSet && usageSet.autoRefreshTip === true)) {
             showBubble()
@@ -25787,41 +25819,58 @@ function comboSetDisplayedImg(newSrc, instant) {
 // ===== Antigravity StarCat Fast 6-Frame Expression Controller, Preloader & Theme =====
 var starcatLiveExpr = 'idle'
 var starcatTempExprTimer = null
+function starcatActiveRoleId() {
+  try {
+    if (typeof currentRole !== 'undefined' && currentRole && currentRole.id) return String(currentRole.id)
+    return localStorage.getItem('dshw-role') || 'default'
+  } catch (e) { return 'default' }
+}
 function starcatExprUrl(expr) {
-  var rid = 'default'
-  try { rid = (typeof currentRoleId !== 'undefined' && currentRoleId) ? currentRoleId : (localStorage.getItem('dshw-role') || 'default') } catch (e) {}
+  var rid = starcatActiveRoleId()
   if (!expr || expr === 'idle') {
     return rid && rid !== 'default' ? dshwUrl('role-image.png?id=' + encodeURIComponent(rid)) : dshwUrl('image.png?v=starcat')
   }
   return dshwUrl('role-expr.png?id=' + encodeURIComponent(rid) + '&key=' + encodeURIComponent(expr))
 }
-// Preload all 6 StarCat expressions into browser memory for zero-lag switching
+function starcatPreloadFrames() {
+  try {
+    var list = []
+    ;['idle', 'bubble', 'eat', 'xd', 'grin', 'wait'].forEach(function (k) {
+      try {
+        var im = new Image()
+        im.src = starcatExprUrl(k)
+        list.push(im)
+      } catch (eP) {}
+    })
+    window.__starcatPreloadedFrames = list
+  } catch (ePre) {}
+}
+starcatPreloadFrames()
 try {
-  var _scPreload = []
-  ;['idle', 'bubble', 'eat', 'xd', 'grin', 'wait'].forEach(function (k) {
-    try {
-      var im = new Image()
-      im.src = starcatExprUrl(k)
-      _scPreload.push(im)
-    } catch (eP) {}
-  })
-  window.__starcatPreloadedFrames = _scPreload
-} catch (ePre) {}
-try {
+  window.__starcatPreloadFrames = starcatPreloadFrames
   window.__starcatSetLiveExpr = function (expr, tempMs, instant) {
     try {
       var next = String(expr || 'idle')
       var useInstant = instant === true
       if (starcatTempExprTimer) { clearTimeout(starcatTempExprTimer); starcatTempExprTimer = null }
       if (tempMs && tempMs > 0) {
-        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
+        var tUrl = starcatExprUrl(next)
+        if (typeof comboExprImg !== 'undefined') comboExprImg = tUrl
+        if (typeof comboExprKey !== 'undefined') comboExprKey = 'starcat:' + next
+        comboSetDisplayedImg(tUrl, useInstant)
         starcatTempExprTimer = setTimeout(function () {
           starcatTempExprTimer = null
-          comboSetDisplayedImg(starcatExprUrl(starcatLiveExpr), false)
+          var back = starcatExprUrl(starcatLiveExpr)
+          if (typeof comboExprImg !== 'undefined') comboExprImg = starcatLiveExpr === 'idle' ? '' : back
+          if (typeof comboExprKey !== 'undefined') comboExprKey = starcatLiveExpr === 'idle' ? '' : ('starcat:' + starcatLiveExpr)
+          comboSetDisplayedImg(back, false)
         }, tempMs)
       } else {
         starcatLiveExpr = next
-        comboSetDisplayedImg(starcatExprUrl(next), useInstant)
+        var url = starcatExprUrl(next)
+        if (typeof comboExprImg !== 'undefined') comboExprImg = next === 'idle' ? '' : url
+        if (typeof comboExprKey !== 'undefined') comboExprKey = next === 'idle' ? '' : ('starcat:' + next)
+        comboSetDisplayedImg(url, useInstant)
       }
     } catch (e) {}
   }
@@ -25834,27 +25883,28 @@ try {
       ':root { --starcat-primary:#9395eb; --starcat-accent:#d38cec; --starcat-deep:#232153; --starcat-purple:#6247b8; --starcat-gold:#fccf93; --starcat-rose:#e4447c; }',
       '.dshwv-bubble { border-color: rgba(147,149,235,0.72) !important; box-shadow: 0 10px 28px rgba(35,33,83,0.28), 0 0 0 1px rgba(211,140,236,0.24) !important; color: #6247b8 !important; }',
       '.dshwv-trow { color: #6247b8; }',
-      '.starcat-qbar { display:flex; flex-direction:column; gap:calc(var(--dshw-u) * 8); width:calc(var(--dshw-u) * 440); max-width:100%; padding:calc(var(--dshw-u) * 4) calc(var(--dshw-u) * 6); text-align:left; }',
-      '.starcat-qbar-head { display:flex; align-items:baseline; justify-content:space-between; gap:calc(var(--dshw-u) * 10); line-height:1.15; }',
-      '.starcat-qbar-label { font-weight:800; color:#5b46b2; font-size:calc(var(--dshw-u) * 32); letter-spacing:0.01em; }',
-      '.starcat-qbar-sub .starcat-qbar-label { font-weight:700; color:#7c5ce0; font-size:calc(var(--dshw-u) * 25); }',
-      '.starcat-qbar-right { display:flex; align-items:baseline; gap:calc(var(--dshw-u) * 8); }',
-      '.starcat-qbar-pct { font-weight:900; font-variant-numeric:tabular-nums; color:#5a3ec8; font-size:calc(var(--dshw-u) * 36); }',
-      '.starcat-qbar-sub .starcat-qbar-pct { font-weight:800; color:#7c5ce0; font-size:calc(var(--dshw-u) * 27); }',
-      '.starcat-qbar.is-low .starcat-qbar-pct { color:#e4447c; }',
-      '.starcat-qbar-reset { font-weight:600; color:#9a89cf; font-size:calc(var(--dshw-u) * 21); }',
-      '.starcat-qbar-track { width:100%; height:calc(var(--dshw-u) * 18); background:rgba(147,149,235,0.22); border-radius:999px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(35,33,83,0.12); }',
-      '.starcat-qbar-sub .starcat-qbar-track { height:calc(var(--dshw-u) * 13); }',
-      '.starcat-qbar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#7c7fe8 0%,#b87ee8 62%,#f4ba8c 100%); transition:width .25s ease; }',
+      '.starcat-qbar { box-sizing:border-box; display:flex; flex-direction:column; gap:0.26em; width:calc(var(--dshw-u) * 520); max-width:100%; min-width:0; padding:0.12em 0.14em; text-align:left; line-height:1.15; --sc-fw:800; --sc-fw-pct:900; }',
+      '.starcat-qbar-sub { --sc-fw:700; --sc-fw-pct:800; }',
+      '.starcat-qbar-head { display:flex; align-items:baseline; justify-content:space-between; gap:0.3em; min-width:0; line-height:1.15; }',
+      '.starcat-qbar-label { font-weight:var(--sc-fw,800); color:#5b46b2; font-size:0.78em; letter-spacing:0.01em; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+      '.starcat-qbar-sub .starcat-qbar-label { color:#7c5ce0; font-size:0.76em; }',
+      '.starcat-qbar-right { display:flex; align-items:baseline; gap:0.24em; flex:0 0 auto; white-space:nowrap; }',
+      '.starcat-qbar-pct { font-weight:var(--sc-fw-pct,900); font-variant-numeric:tabular-nums; color:#5a3ec8; font-size:1.04em; }',
+      '.starcat-qbar-sub .starcat-qbar-pct { color:#7c5ce0; font-size:0.96em; }',
+      '.starcat-qbar.is-low .starcat-qbar-pct { color:#e4447c !important; }',
+      '.starcat-qbar-reset { font-weight:600; color:#8f7cc8; font-size:0.62em; }',
+      '.starcat-qbar-track { width:100%; height:0.52em; min-height:6px; background:rgba(147,149,235,0.24); border-radius:999px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(35,33,83,0.14); }',
+      '.starcat-qbar-sub .starcat-qbar-track { height:0.46em; min-height:5px; }',
+      '.starcat-qbar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#7c7fe8 0%,#b87ee8 62%,#f4ba8c 100%); transition:width .22s ease; }',
       '.starcat-qbar-sub .starcat-qbar-fill { background:linear-gradient(90deg,#8b8ef0 0%,#d38cec 100%); }',
-      '.starcat-qbar.is-low .starcat-qbar-fill { background:linear-gradient(90deg,#e4447c 0%,#ff7aa8 100%); }',
+      '.starcat-qbar.is-low .starcat-qbar-fill { background:linear-gradient(90deg,#e4447c 0%,#ff7aa8 100%) !important; }',
       '.dshwv-menu, .dshwv-panel, .dshwv-modal, .dshwv-bubcard { border-color: rgba(147,149,235,0.55) !important; }',
       '.dshwv-bubtitle, .dshwv-menu-title { color: #5b46b2 !important; }',
       '.dshwv-btn-primary, .dshwv-bubbtn-ok { background: linear-gradient(135deg, #7f82e6, #c27be0) !important; border-color: #9395eb !important; color: #ffffff !important; }',
       '.dshwv-check:checked { accent-color: #7c5ce0 !important; }',
       'input[type="range"].dshwv-range { accent-color: #7c5ce0 !important; }',
       '.dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-custmenu { pointer-events: auto !important; }',
-      '#dsh-whale-wrap, .dshwv-wrap { transition: margin-right .2s cubic-bezier(.22,1,.36,1); }'
+      '.dshwv-root { transition: margin-right .2s cubic-bezier(.22,1,.36,1); }'
     ].join('\n')
     ;(document.head || document.documentElement).appendChild(st)
   }
@@ -25901,8 +25951,9 @@ function comboExpressionChanged(key) {
 function comboExprApply(instant) {
   try {
     if (typeof currentRole === 'undefined' || !currentRole || typeof img === 'undefined' || !img) return
-    // 切入期间只更新状态，等主图和切入动画都就绪后再选一次表情。
     if (comboBasePending) return
+    // P1-6: Do not stomp active temporary StarCat poke/grin frame
+    if (typeof starcatTempExprTimer !== 'undefined' && starcatTempExprTimer) return
     // 切换时仍按真实到期时间选图，切入动画本身负责过渡。
     if (typeof roleEntryCancel === 'function') instant = true
     var base = String(currentRole.url || '')
@@ -25933,8 +25984,8 @@ function comboExprApply(instant) {
         comboExprImg = ''
         if (instant === true) comboExprKey = ''
         else comboExpressionChanged('')
-        // v0.28：回本体也走交叉过渡（旧表情叠层淡出、本体在下层透出）
-        if (base) { try { comboSetDisplayedImg(base, instant === true) } catch (err1) {} }
+        var fallbackSrc = (typeof starcatLiveExpr !== 'undefined' && starcatLiveExpr && starcatLiveExpr !== 'idle') ? starcatExprUrl(starcatLiveExpr) : base
+        if (fallbackSrc) { try { comboSetDisplayedImg(fallbackSrc, instant === true) } catch (err1) {} }
         // 表情结束时恢复本体的命中轮廓。
         try { if (base && hitSrc !== base) setupHitTest(base, true) } catch (errHit0) {}
       }

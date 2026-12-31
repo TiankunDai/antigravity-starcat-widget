@@ -1,8 +1,13 @@
 'use strict';
 
 /**
- * Antigravity Language Server 遥测模块（参考 antigravity-observer）
- * 负责读取当前模型的周额度 / 5h 额度 / 重置倒计时、思考中状态、待确认步骤与每轮消耗。
+ * Antigravity Language Server 遥测模块（v1.1.0）
+ * - 支持跨重启单调持久化 turnSeq / lastTurn（修复 P0-3）
+ * - single-flight 并发防抖（修复 P1-5）
+ * - 周桶与 5h 桶严格同组提取，绝不拿 daily 冒充 weekly（修复 P1-8）
+ * - 先刷新配额再计算回合基线，按原 fraction 精度算增量（修复 P1-9 & P2-5）
+ * - 调用 GetCascadeTrajectoryGeneratorMetadata 提取真实上下文占用与 Token（修复 P1-10）
+ * - RPC 失败时标记 stale / connected=false，绝不把断线伪装成 0% 触发误报（修复 P1-11）
  */
 
 const fs = require('node:fs');
@@ -12,7 +17,6 @@ const http = require('node:http');
 const https = require('node:https');
 
 const DAEMON_DIR = path.join(os.homedir(), '.gemini', 'antigravity', 'daemon');
-const PROJECTS_DIR = path.join(os.homedir(), '.gemini', 'config', 'projects');
 
 const QUOTA_FAMILY_RULES = [
   { key: 'gemini', label: 'Google Gemini', re: /gemini|google/i, excludeRe: /argon/i },
@@ -38,11 +42,26 @@ function isPidAlive(pid) {
 
 function readJsonSafe(fp) {
   try {
-    if (!fs.existsSync(fp)) return null;
+    if (!fp || !fs.existsSync(fp)) return null;
     return JSON.parse(fs.readFileSync(fp, 'utf8'));
   } catch {
     return null;
   }
+}
+
+function writeJsonAtomic(fp, obj) {
+  if (!fp) return;
+  try {
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    const tmp = `${fp}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+    try {
+      fs.renameSync(tmp, fp);
+    } catch {
+      fs.copyFileSync(tmp, fp);
+      try { fs.rmSync(tmp, { force: true }); } catch {}
+    }
+  } catch {}
 }
 
 function classifyQuotaFamilies(...texts) {
@@ -98,7 +117,8 @@ function normalizeQuotaBucket(raw, nowMs = Date.now()) {
   const bucketId = typeof raw.bucketId === 'string' ? raw.bucketId.trim() : '';
   const windowText = typeof raw.window === 'string' ? raw.window.trim() : '';
   const win = classifyQuotaWindow(windowText, bucketId, displayName);
-  const remainingPct = hasFraction ? Math.min(100, Math.max(0, Number(raw.remainingFraction) * 100)) : null;
+  const rawFraction = hasFraction ? Math.min(1, Math.max(0, Number(raw.remainingFraction))) : null;
+  const remainingPct = rawFraction === null ? null : Number((rawFraction * 100).toFixed(1));
   const resetMs = typeof raw.resetTime === 'string' ? Date.parse(raw.resetTime) || 0 : (Number(raw.resetMs) || 0);
   return {
     id: bucketId || displayName || windowText,
@@ -106,8 +126,9 @@ function normalizeQuotaBucket(raw, nowMs = Date.now()) {
     description: typeof raw.description === 'string' ? raw.description.trim() : '',
     windowKind: win.kind,
     windowLabel: win.label || displayName || windowText || 'Quota',
+    rawFraction,
     usedPct: remainingPct === null ? null : Number((100 - remainingPct).toFixed(1)),
-    remainingPct: remainingPct === null ? null : Number(remainingPct.toFixed(1)),
+    remainingPct,
     remainingAmount: hasAmount ? Number(raw.remainingAmount) : null,
     resetMs,
     resetIso: typeof raw.resetTime === 'string' ? raw.resetTime : (resetMs > 0 ? new Date(resetMs).toISOString() : ''),
@@ -182,8 +203,13 @@ function parseUserQuotaSummary(res, nowMs = Date.now()) {
   return { source: 'quota_summary', groups };
 }
 
+/**
+ * 严格从同一个选定模型组内挑选 weekly 与 5h 桶（P1-8）：
+ * 绝不跨模型拼桶，绝不把 daily/monthly 冒充 weekly。
+ */
 function selectPrimaryQuota(parsedQuota, preferredModelText = '', nowMs = Date.now()) {
   const empty = {
+    groupKey: '',
     modelGroup: 'Google Gemini',
     weekly: null,
     fiveH: null,
@@ -196,11 +222,8 @@ function selectPrimaryQuota(parsedQuota, preferredModelText = '', nowMs = Date.n
   let chosen = parsedQuota.groups.find((g) => g.family === prefKey || (Array.isArray(g.families) && g.families.includes(prefKey)));
   if (!chosen) chosen = parsedQuota.groups.find((g) => g.buckets.some((b) => b.windowKind === 'weekly')) || parsedQuota.groups[0];
 
-  const allBuckets = parsedQuota.groups.flatMap((g) => g.buckets);
-  const findBucket = (kind) => {
-    const b = (chosen && chosen.buckets.find((x) => x.windowKind === kind && !x.disabled))
-      || allBuckets.find((x) => x.windowKind === kind && !x.disabled)
-      || null;
+  const findInChosen = (kind) => {
+    const b = chosen ? chosen.buckets.find((x) => x.windowKind === kind && !x.disabled) : null;
     if (!b) return null;
     return {
       ...b,
@@ -208,14 +231,11 @@ function selectPrimaryQuota(parsedQuota, preferredModelText = '', nowMs = Date.n
     };
   };
 
-  let weekly = findBucket('weekly');
-  let fiveH = findBucket('5h');
-  if (!weekly && chosen && chosen.buckets.length) {
-    const alt = chosen.buckets.find((x) => x.windowKind !== '5h' && !x.disabled) || chosen.buckets[0];
-    if (alt) weekly = { ...alt, resetCountdown: formatCountdown(alt.resetMs, nowMs) };
-  }
+  const weekly = findInChosen('weekly');
+  const fiveH = findInChosen('5h');
 
   return {
+    groupKey: chosen ? chosen.key : '',
     modelGroup: chosen ? chosen.label : 'Google Gemini',
     weekly,
     fiveH,
@@ -248,6 +268,33 @@ function formatTokensCompact(n) {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
   if (num >= 1_000) return `${(num / 1_000).toFixed(1)}k`;
   return String(Math.round(num));
+}
+
+function extractGeneratorUsage(metaRes) {
+  if (!metaRes || typeof metaRes !== 'object') return null;
+  const list = Array.isArray(metaRes.generatorMetadata)
+    ? metaRes.generatorMetadata
+    : (Array.isArray(metaRes.metadata) ? metaRes.metadata : []);
+  let totalTokens = 0;
+  let lastCtxTokens = 0;
+  let contextWindow = 0;
+  for (const item of list) {
+    const cm = item && (item.chatModel || item.model || item);
+    const u = cm && cm.usage;
+    if (!u || typeof u !== 'object') continue;
+    const inTok = Number(u.inputTokens || u.promptTokens || 0) || 0;
+    const outTok = Number(u.outputTokens || u.responseOutputTokens || u.completionTokens || 0) || 0;
+    const cacheRead = Number(u.cacheReadTokens || u.cachedInputTokens || 0) || 0;
+    const stepCtx = inTok + cacheRead;
+    if (stepCtx > 0) lastCtxTokens = stepCtx;
+    totalTokens += inTok + outTok;
+    const cw = Number(cm.contextWindowSize || cm.maxContextTokens || u.contextWindowSize || 0) || 0;
+    if (cw > contextWindow) contextWindow = cw;
+  }
+  if (!totalTokens && !lastCtxTokens) return null;
+  const ceiling = contextWindow > 0 ? contextWindow : 1_000_000;
+  const ctxPct = lastCtxTokens > 0 ? Math.min(100, Number(((lastCtxTokens / ceiling) * 100).toFixed(1))) : null;
+  return { totalTokens, lastCtxTokens, ctxPct };
 }
 
 function renderDynamicTemplate(tpl, ctx) {
@@ -320,16 +367,20 @@ function httpJsonRequest({ hostname = '127.0.0.1', port, path: reqPath, method =
 
 function createTelemetryClient(options = {}) {
   const lowWeeklyThresholdPct = Number.isFinite(Number(options.lowWeeklyThresholdPct)) ? Number(options.lowWeeklyThresholdPct) : 20;
-  let cachedDaemon = { info: null, checkedAt: 0 };
-  let quotaCache = { fetchedAt: 0, parsed: null, modelLabel: 'Gemini', error: '' };
-  let trajCache = { fetchedAt: 0, isThinking: false, waitingItems: [], activeConv: null };
+  const stateFile = options.stateFile || '';
 
-  // Turn tracking for turn-end broadcast & per-turn quota delta
-  let wasThinking = false;
-  let turnBaseline = null;
-  let turnSeq = 0;
-  let lastTurn = {
-    seq: 0,
+  let cachedDaemon = { info: null, checkedAt: 0 };
+  let quotaCache = { fetchedAt: 0, lastOkAt: 0, parsed: null, connected: false, stale: false, modelLabel: 'Gemini', error: '' };
+  let trajCache = { fetchedAt: 0, isThinking: false, waitingItems: [], activeConv: null };
+  let genMetaCache = { convId: '', fetchedAt: 0, data: null };
+  let quotaInFlight = null;
+  let trajInFlight = null;
+
+  // Restore monotonic turnSeq & recent history across Sidecar restarts (P0-3 & P2-4)
+  const persisted = readJsonSafe(stateFile) || {};
+  let turnSeq = Number.isSafeInteger(Number(persisted.turnSeq)) && Number(persisted.turnSeq) >= 0 ? Number(persisted.turnSeq) : 0;
+  let lastTurn = (persisted.lastTurn && typeof persisted.lastTurn === 'object') ? persisted.lastTurn : {
+    seq: turnSeq,
     finishedAt: 0,
     modelLabel: 'Gemini',
     weeklyDeltaPct: 0,
@@ -338,8 +389,17 @@ function createTelemetryClient(options = {}) {
     fiveHRemainingPct: null,
     turnTokens: 0
   };
+  let turnHistory = Array.isArray(persisted.turnHistory) ? persisted.turnHistory.slice(-20) : (lastTurn.finishedAt ? [lastTurn] : []);
+
+  let wasThinking = false;
+  let turnBaseline = null;
   let waitSeq = 0;
   let lastWaitSig = '';
+
+  function persistTurnState() {
+    if (!stateFile) return;
+    writeJsonAtomic(stateFile, { turnSeq, lastTurn, turnHistory: turnHistory.slice(-20) });
+  }
 
   function discoverEndpoint() {
     const envAddr = (process.env.ANTIGRAVITY_LS_ADDRESS || '').trim();
@@ -413,38 +473,71 @@ function createTelemetryClient(options = {}) {
 
   async function refreshQuota(force = false) {
     const now = Date.now();
-    if (!force && quotaCache.parsed && now - quotaCache.fetchedAt < 15000) {
+    if (!force && quotaCache.connected && quotaCache.parsed && now - quotaCache.fetchedAt < 15000) {
       return quotaCache;
     }
-    const metaPayload = { metadata: { ideName: 'antigravity', extensionName: 'antigravity', locale: 'en' } };
-    const qRes = await callRpc('RetrieveUserQuotaSummary', metaPayload, 4000);
-    let parsed = qRes.ok ? parseUserQuotaSummary(qRes.data, now) : null;
+    if (quotaInFlight) return quotaInFlight;
+    quotaInFlight = (async () => {
+      try {
+        const metaPayload = { metadata: { ideName: 'antigravity', extensionName: 'antigravity', locale: 'en' } };
+        const qRes = await callRpc('RetrieveUserQuotaSummary', metaPayload, 4000);
+        let parsed = qRes.ok ? parseUserQuotaSummary(qRes.data, Date.now()) : null;
 
-    if (!parsed || !parsed.groups.length) {
-      const mRes = await callRpc('GetCascadeModelConfigData', {}, 4000);
-      if (mRes.ok && mRes.data && Array.isArray(mRes.data.clientModelConfigs)) {
-        const buckets = [];
-        for (const cfg of mRes.data.clientModelConfigs) {
-          if (!cfg || cfg.disabled || !cfg.quotaInfo) continue;
-          const b = normalizeQuotaBucket({
-            displayName: cfg.label,
-            remainingFraction: cfg.quotaInfo.remainingFraction !== undefined ? cfg.quotaInfo.remainingFraction : 0,
-            resetTime: cfg.quotaInfo.resetTime || ''
-          }, now);
-          if (b) buckets.push(b);
+        if (!parsed || !parsed.groups.length) {
+          const mRes = await callRpc('GetCascadeModelConfigData', {}, 4000);
+          if (mRes.ok && mRes.data && Array.isArray(mRes.data.clientModelConfigs)) {
+            const gMap = new Map();
+            for (const cfg of mRes.data.clientModelConfigs) {
+              if (!cfg || cfg.disabled || !cfg.quotaInfo) continue;
+              const fams = classifyQuotaFamilies(cfg.label, cfg.modelId, cfg.provider);
+              const key = fams[0] ? fams[0].key : 'general';
+              const label = fams[0] ? fams[0].label : (cfg.label || 'General');
+              const b = normalizeQuotaBucket({
+                displayName: cfg.label,
+                remainingFraction: cfg.quotaInfo.remainingFraction !== undefined ? cfg.quotaInfo.remainingFraction : 0,
+                resetTime: cfg.quotaInfo.resetTime || ''
+              }, Date.now());
+              if (!b) continue;
+              if (!gMap.has(key)) gMap.set(key, { key, family: key, families: [key], label, buckets: [] });
+              gMap.get(key).buckets.push(b);
+            }
+            if (gMap.size) {
+              parsed = { source: 'model_config', groups: [...gMap.values()] };
+            }
+          }
         }
-        if (buckets.length) {
-          parsed = { source: 'model_config', groups: [{ key: 'gemini', family: 'gemini', families: ['gemini'], label: 'Google Gemini', buckets }] };
+
+        const ts = Date.now();
+        if (parsed && parsed.groups.length) {
+          quotaCache = { fetchedAt: ts, lastOkAt: ts, parsed, connected: true, stale: false, modelLabel: quotaCache.modelLabel || 'Gemini', error: '' };
+        } else {
+          // RPC failed -> mark disconnected & stale so we never fabricate live data or fire false alerts (P1-11)
+          quotaCache = {
+            ...quotaCache,
+            fetchedAt: ts,
+            connected: false,
+            stale: Boolean(quotaCache.parsed),
+            error: qRes.error || '暂无额度数据'
+          };
         }
+        return quotaCache;
+      } finally {
+        quotaInFlight = null;
       }
-    }
+    })();
+    return quotaInFlight;
+  }
 
-    if (parsed && parsed.groups.length) {
-      quotaCache = { fetchedAt: now, parsed, modelLabel: quotaCache.modelLabel || 'Gemini', error: '' };
-    } else {
-      quotaCache = { ...quotaCache, fetchedAt: now, error: qRes.error || '暂无额度数据' };
+  async function refreshGeneratorMetadata(convId) {
+    if (!convId) return null;
+    const now = Date.now();
+    if (genMetaCache.convId === convId && now - genMetaCache.fetchedAt < 5000) {
+      return genMetaCache.data;
     }
-    return quotaCache;
+    const res = await callRpc('GetCascadeTrajectoryGeneratorMetadata', { cascadeId: convId }, 2500);
+    const data = res.ok ? extractGeneratorUsage(res.data) : null;
+    genMetaCache = { convId, fetchedAt: Date.now(), data };
+    return data;
   }
 
   async function refreshTrajectories(force = false) {
@@ -452,119 +545,150 @@ function createTelemetryClient(options = {}) {
     if (!force && now - trajCache.fetchedAt < 600) {
       return trajCache;
     }
-    const res = await callRpc('GetAllCascadeTrajectories', {}, 3000);
-    if (!res.ok || !res.data) {
-      trajCache.fetchedAt = now;
-      return trajCache;
-    }
-    const rawSummaries = res.data.trajectorySummaries || res.data.summaries || {};
-    const entries = Array.isArray(rawSummaries)
-      ? rawSummaries.map((v, i) => [v && (v.cascadeId || v.id || String(i)), v])
-      : Object.entries(rawSummaries);
+    if (trajInFlight) return trajInFlight;
+    trajInFlight = (async () => {
+      try {
+        const res = await callRpc('GetAllCascadeTrajectories', {}, 3000);
+        if (!res.ok || !res.data) {
+          trajCache.fetchedAt = Date.now();
+          return trajCache;
+        }
+        const rawSummaries = res.data.trajectorySummaries || res.data.summaries || {};
+        const entries = Array.isArray(rawSummaries)
+          ? rawSummaries.map((v, i) => [v && (v.cascadeId || v.id || String(i)), v])
+          : Object.entries(rawSummaries);
 
-    let isThinking = false;
-    const waitingItems = [];
-    let latestConv = null;
-    let latestMtime = 0;
+        let isThinking = false;
+        let thinkingConvId = '';
+        const waitingItems = [];
+        let latestConv = null;
+        let latestMtime = 0;
 
-    for (const [cid, summary] of entries) {
-      if (!summary || typeof summary !== 'object') continue;
-      const status = String(summary.status || '');
-      const updatedMs = Date.parse(summary.lastModifiedTime || summary.updatedAt || '') || 0;
-      const hasWaiting = Array.isArray(summary.waitingSteps) && summary.waitingSteps.length > 0;
-      const running = status === 'CASCADE_RUN_STATUS_RUNNING';
+        for (const [cid, summary] of entries) {
+          if (!summary || typeof summary !== 'object') continue;
+          const status = String(summary.status || '');
+          const updatedMs = Date.parse(summary.lastModifiedTime || summary.updatedAt || '') || 0;
+          const hasWaiting = Array.isArray(summary.waitingSteps) && summary.waitingSteps.length > 0;
+          const running = status === 'CASCADE_RUN_STATUS_RUNNING';
 
-      if (running && !hasWaiting) isThinking = true;
+          if (running && !hasWaiting) {
+            isThinking = true;
+            thinkingConvId = cid;
+          }
 
-      if (hasWaiting) {
-        const ws0 = classifyWaitingStep(summary.waitingSteps[0]);
-        const title = String(summary.summary || summary.title || '').trim() || '当前对话';
-        waitingItems.push({
-          convId: cid,
-          kind: ws0.kind,
-          label: ws0.label,
-          title,
-          projectName: String(summary.workspaceName || summary.projectName || 'Antigravity').trim(),
-          stepIndex: ws0.stepIndex || 0,
-          updatedAtMs: updatedMs || now
-        });
+          if (hasWaiting) {
+            const ws0 = classifyWaitingStep(summary.waitingSteps[0]);
+            const title = String(summary.summary || summary.title || '').trim() || '当前对话';
+            waitingItems.push({
+              convId: cid,
+              kind: ws0.kind,
+              label: ws0.label,
+              title,
+              projectName: String(summary.workspaceName || summary.projectName || 'Antigravity').trim(),
+              stepIndex: ws0.stepIndex || 0,
+              updatedAtMs: updatedMs || Date.now()
+            });
+          }
+
+          if (updatedMs >= latestMtime || !latestConv) {
+            latestMtime = updatedMs;
+            latestConv = {
+              convId: cid,
+              title: String(summary.summary || summary.title || '').trim(),
+              status,
+              stepCount: Number(summary.stepCount || 0),
+              modelLabel: String(summary.modelLabel || summary.modelName || 'Gemini').trim() || 'Gemini'
+            };
+          }
+        }
+
+        waitingItems.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+        const waitSig = waitingItems.map((x) => `${x.convId}:${x.kind}:${x.stepIndex}:${x.updatedAtMs}`).join('|');
+        if (waitSig && waitSig !== lastWaitSig) {
+          waitSeq += 1;
+        }
+        lastWaitSig = waitSig;
+
+        // Track turn start / finish transitions using raw fractions & matching groupKey (P1-9 & P2-5)
+        const primaryNow = selectPrimaryQuota(quotaCache.parsed, latestConv ? latestConv.modelLabel : '', Date.now());
+        if (isThinking && !wasThinking) {
+          const genBefore = await refreshGeneratorMetadata(thinkingConvId || (latestConv && latestConv.convId));
+          turnBaseline = {
+            startedAt: Date.now(),
+            convId: thinkingConvId || (latestConv && latestConv.convId) || '',
+            groupKey: primaryNow.groupKey,
+            weeklyFrac: primaryNow.weekly ? primaryNow.weekly.rawFraction : null,
+            fiveHFrac: primaryNow.fiveH ? primaryNow.fiveH.rawFraction : null,
+            tokensBefore: genBefore ? genBefore.totalTokens : null
+          };
+        } else if (!isThinking && wasThinking && waitingItems.length === 0) {
+          const qAfter = await refreshQuota(true);
+          if (qAfter.connected) {
+            const after = selectPrimaryQuota(quotaCache.parsed, latestConv ? latestConv.modelLabel : '', Date.now());
+            const sameGroup = !turnBaseline || !turnBaseline.groupKey || turnBaseline.groupKey === after.groupKey;
+            const wFracAfter = after.weekly ? after.weekly.rawFraction : null;
+            const fFracAfter = after.fiveH ? after.fiveH.rawFraction : null;
+            const wDelta = (sameGroup && turnBaseline && turnBaseline.weeklyFrac != null && wFracAfter != null)
+              ? Math.max(0, Number(((turnBaseline.weeklyFrac - wFracAfter) * 100).toFixed(2)))
+              : 0;
+            const fDelta = (sameGroup && turnBaseline && turnBaseline.fiveHFrac != null && fFracAfter != null)
+              ? Math.max(0, Number(((turnBaseline.fiveHFrac - fFracAfter) * 100).toFixed(2)))
+              : 0;
+            const genAfter = await refreshGeneratorMetadata((turnBaseline && turnBaseline.convId) || (latestConv && latestConv.convId));
+            const turnTokens = (genAfter && turnBaseline && turnBaseline.tokensBefore != null)
+              ? Math.max(0, genAfter.totalTokens - turnBaseline.tokensBefore)
+              : 0;
+            turnSeq += 1;
+            lastTurn = {
+              seq: turnSeq,
+              finishedAt: Date.now(),
+              modelLabel: (latestConv && latestConv.modelLabel) || after.modelGroup || 'Gemini',
+              weeklyDeltaPct: wDelta,
+              fiveHDeltaPct: fDelta,
+              weeklyRemainingPct: after.weekly ? after.weekly.remainingPct : null,
+              fiveHRemainingPct: after.fiveH ? after.fiveH.remainingPct : null,
+              turnTokens
+            };
+            turnHistory.push(lastTurn);
+            if (turnHistory.length > 20) turnHistory = turnHistory.slice(-20);
+            persistTurnState();
+          }
+          turnBaseline = null;
+        }
+        wasThinking = isThinking;
+
+        trajCache = { fetchedAt: Date.now(), isThinking, waitingItems, activeConv: latestConv };
+        return trajCache;
+      } finally {
+        trajInFlight = null;
       }
-
-      if (updatedMs >= latestMtime || !latestConv) {
-        latestMtime = updatedMs;
-        latestConv = {
-          convId: cid,
-          title: String(summary.summary || summary.title || '').trim(),
-          status,
-          stepCount: Number(summary.stepCount || 0),
-          modelLabel: String(summary.modelLabel || summary.modelName || 'Gemini').trim() || 'Gemini'
-        };
-      }
-    }
-
-    waitingItems.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
-    const waitSig = waitingItems.map((x) => `${x.convId}:${x.kind}:${x.stepIndex}`).join('|');
-    if (waitSig && waitSig !== lastWaitSig) {
-      waitSeq += 1;
-    }
-    lastWaitSig = waitSig;
-
-    // Track turn start / finish transitions
-    const primaryNow = selectPrimaryQuota(quotaCache.parsed, latestConv ? latestConv.modelLabel : '', now);
-    if (isThinking && !wasThinking) {
-      turnBaseline = {
-        startedAt: now,
-        weeklyPct: primaryNow.weekly ? primaryNow.weekly.remainingPct : null,
-        fiveHPct: primaryNow.fiveH ? primaryNow.fiveH.remainingPct : null
-      };
-    } else if (!isThinking && wasThinking && waitingItems.length === 0) {
-      // Turn finished -> force-refresh quota in background / immediately
-      await refreshQuota(true);
-      const after = selectPrimaryQuota(quotaCache.parsed, latestConv ? latestConv.modelLabel : '', Date.now());
-      const wAfter = after.weekly ? after.weekly.remainingPct : null;
-      const fAfter = after.fiveH ? after.fiveH.remainingPct : null;
-      const wDelta = (turnBaseline && turnBaseline.weeklyPct != null && wAfter != null)
-        ? Math.max(0, Number((turnBaseline.weeklyPct - wAfter).toFixed(2)))
-        : 0;
-      const fDelta = (turnBaseline && turnBaseline.fiveHPct != null && fAfter != null)
-        ? Math.max(0, Number((turnBaseline.fiveHPct - fAfter).toFixed(2)))
-        : 0;
-      turnSeq += 1;
-      lastTurn = {
-        seq: turnSeq,
-        finishedAt: Date.now(),
-        modelLabel: (latestConv && latestConv.modelLabel) || after.modelGroup || 'Gemini',
-        weeklyDeltaPct: wDelta,
-        fiveHDeltaPct: fDelta,
-        weeklyRemainingPct: wAfter,
-        fiveHRemainingPct: fAfter,
-        turnTokens: 0
-      };
-      turnBaseline = null;
-    }
-    wasThinking = isThinking;
-
-    trajCache = { fetchedAt: now, isThinking, waitingItems, activeConv: latestConv };
-    return trajCache;
+    })();
+    return trajInFlight;
   }
 
   async function getSnapshot(force = false, customLowThreshold) {
-    const [q, t] = await Promise.all([refreshQuota(force), refreshTrajectories(force)]);
+    // Refresh quota FIRST so turnBaseline is never null on the first turn (P1-9)
+    const q = await refreshQuota(force);
+    const t = await refreshTrajectories(force);
+    const genMeta = (t.activeConv && t.activeConv.convId)
+      ? await refreshGeneratorMetadata(t.activeConv.convId)
+      : null;
+
     const now = Date.now();
     const modelLabel = (t.activeConv && t.activeConv.modelLabel) || q.modelLabel || 'Gemini';
     const primary = selectPrimaryQuota(q.parsed, modelLabel, now);
     const threshold = Number.isFinite(Number(customLowThreshold)) ? Number(customLowThreshold) : lowWeeklyThresholdPct;
-    const weeklyPct = primary.weekly && typeof primary.weekly.remainingPct === 'number' ? primary.weekly.remainingPct : null;
-    const fiveHPct = primary.fiveH && typeof primary.fiveH.remainingPct === 'number' ? primary.fiveH.remainingPct : null;
-    const lowWeeklyAlert = weeklyPct !== null && weeklyPct <= threshold;
+    const weeklyPct = (q.connected && primary.weekly && typeof primary.weekly.remainingPct === 'number') ? primary.weekly.remainingPct : null;
+    const fiveHPct = (q.connected && primary.fiveH && typeof primary.fiveH.remainingPct === 'number') ? primary.fiveH.remainingPct : null;
+    const lowWeeklyAlert = q.connected && !q.stale && weeklyPct !== null && weeklyPct <= threshold;
 
     const templateCtx = {
       weeklyPctText: weeklyPct !== null ? weeklyPct.toFixed(1) : '--',
       fiveHPctText: fiveHPct !== null ? fiveHPct.toFixed(1) : '--',
       weeklyReset: primary.weekly && primary.weekly.resetCountdown ? primary.weekly.resetCountdown : '--',
       fiveHReset: primary.fiveH && primary.fiveH.resetCountdown ? primary.fiveH.resetCountdown : '--',
-      ctxPctText: '--',
-      tokensText: formatTokensCompact(lastTurn.turnTokens || 0),
+      ctxPctText: genMeta && genMeta.ctxPct != null ? genMeta.ctxPct.toFixed(1) : '--',
+      tokensText: formatTokensCompact((genMeta && genMeta.totalTokens) || lastTurn.turnTokens || 0),
       modelLabel: primary.modelGroup || modelLabel,
       turnWeeklyDeltaText: lastTurn.weeklyDeltaPct > 0 ? `-${lastTurn.weeklyDeltaPct}%` : '0%',
       turnFiveHDeltaText: lastTurn.fiveHDeltaPct > 0 ? `-${lastTurn.fiveHDeltaPct}%` : '0%'
@@ -572,12 +696,13 @@ function createTelemetryClient(options = {}) {
 
     return {
       ok: true,
-      connected: Boolean(q.parsed && q.parsed.groups && q.parsed.groups.length),
+      connected: q.connected,
+      stale: q.stale,
       error: q.error || '',
       fetchedAt: now,
       modelLabel: primary.modelGroup || modelLabel,
-      weekly: primary.weekly,
-      fiveH: primary.fiveH,
+      weekly: q.connected ? primary.weekly : null,
+      fiveH: q.connected ? primary.fiveH : null,
       groups: primary.groups,
       lowWeeklyThresholdPct: threshold,
       lowWeeklyAlert,
@@ -586,7 +711,10 @@ function createTelemetryClient(options = {}) {
       waitSeq,
       waitingItems: t.waitingItems,
       activeConv: t.activeConv,
+      ctxPct: genMeta ? genMeta.ctxPct : null,
+      sessionTokens: genMeta ? genMeta.totalTokens : 0,
       lastTurn,
+      turnHistory: turnHistory.slice(-20),
       templateCtx
     };
   }
@@ -611,7 +739,7 @@ function createTelemetryClient(options = {}) {
         turnSeq: s.lastTurn.seq
       };
     },
-    getLastTurn: () => ({ ok: true, ...lastTurn })
+    getLastTurn: () => ({ ok: true, ...lastTurn, history: turnHistory.slice(-20) })
   };
 }
 
@@ -624,6 +752,7 @@ module.exports = {
   selectPrimaryQuota,
   classifyWaitingStep,
   formatTokensCompact,
+  extractGeneratorUsage,
   renderDynamicTemplate,
   createTelemetryClient
 };

@@ -10,8 +10,9 @@
 
     function isMainAntigravityWindow() {
       try {
+        if (window.top !== window) return false;
         const href = String(window.location && window.location.href || '');
-        if (!href || href.startsWith('devtools://') || href === 'about:blank') return false;
+        if (!href || href.startsWith('devtools://') || href === 'about:blank' || href.startsWith('chrome-error://')) return false;
         return true;
       } catch {
         return false;
@@ -147,6 +148,36 @@
       }
     }
 
+    // P1-4: Only count ACTUALLY VISIBLE Whale menus / modals / popovers
+    function hasVisibleWhaleOverlay() {
+      try {
+        const sel = [
+          '.dshwv-menu-open',
+          '.dshwv-rolelist-open',
+          '.dshwv-audiolist-open',
+          '.dshwv-bubmask',
+          '.dshwv-framemask',
+          '.dshwv-resmask',
+          '.dshwv-usage-mask',
+          '.dshwv-qedit',
+          '.dshwv-modmask',
+          '.dshwv-audiomask',
+          '.dshwv-cropmask',
+          '.dshwv-confirmmask',
+          '.dshwv-combomask'
+        ].join(',');
+        const nodes = document.querySelectorAll(sel);
+        for (const el of nodes) {
+          if (!el || el.style.display === 'none') continue;
+          const cs = window.getComputedStyle(el);
+          if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) return true;
+        }
+      } catch {}
+      return false;
+    }
+
     function showReviewAlertToast(projectName, label) {
       try {
         let el = document.getElementById('starcat-review-toast');
@@ -189,7 +220,6 @@
     async function bootStarCatWidget() {
       if (!isMainAntigravityWindow()) return;
 
-      // Wait for body
       for (let i = 0; i < 60 && !document.body; i++) {
         await new Promise((r) => setTimeout(r, 150));
       }
@@ -198,7 +228,6 @@
       const boot = await ipcRenderer.invoke('starcat:get-boot');
       if (!boot || !boot.ok || !boot.url) return;
 
-      // Test whether direct loopback fetch works; if blocked by CSP, install IPC fetch shim
       let directOk = false;
       try {
         const r = await fetch(boot.url + '/health', { cache: 'no-store' });
@@ -214,7 +243,6 @@
       window.__dshWhaleEventBus = window.__dshWhaleEventBus || createEventBus();
       window.__starcatPlatform = 'antigravity';
 
-      // Fetch and run whale-mods.js and whale-widget.js via IPC so script loading never trips CSP
       const modsRes = await ipcFetchText('/dsh-whale/mods.js');
       if (modsRes.ok && modsRes.text) {
         try { (0, eval)(modsRes.text); } catch (e) { console.error('[starcat] mods eval error:', e); }
@@ -224,8 +252,7 @@
         try { (0, eval)(widgetRes.text); } catch (e) { console.error('[starcat] widget eval error:', e); }
       }
 
-      // Mount Whale-Widget kernel into a zero-size static overlay host (NO pointer-events:none!
-      // All Whale modals/masks mount inside .dshwv-layer under host and inherit pointer-events).
+      // Mount Whale-Widget kernel into zero-size static container (NO pointer-events:none)
       let host = document.getElementById('starcat-widget-host');
       if (!host) {
         host = document.createElement('div');
@@ -242,31 +269,63 @@
         });
       }
 
-      // Start Antigravity Right-Side-Pane Avoidance & 5-Frame Live State Coordinator
+      // P0-1: Instantiate & initialize Whale MOD runtime in the same preload context using IPC script loader
+      if (typeof window.__DSHWhaleModsFactory === 'function') {
+        try {
+          const basePrefix = boot.url.replace(/\/+$/, '');
+          const modsRuntime = window.__DSHWhaleModsFactory({
+            base: window.__dshWhaleBase,
+            platform: 'web',
+            eventBus: window.__dshWhaleEventBus,
+            loadScript: async (scriptUrl) => {
+              let rel = String(scriptUrl || '');
+              if (rel.startsWith(basePrefix)) rel = rel.slice(basePrefix.length);
+              else if (/^https?:\/\//i.test(rel)) {
+                try { const u = new URL(rel); rel = u.pathname + u.search; } catch {}
+              } else if (!rel.startsWith('/')) {
+                rel = '/dsh-whale/' + rel.replace(/^dsh-whale\//, '');
+              }
+              const res = await ipcFetchText(rel);
+              if (!res.ok || !res.text) throw new Error('MOD script fetch failed: ' + rel);
+              (0, eval)(res.text);
+            }
+          });
+          window.__DSHWhaleMods = modsRuntime;
+          if (modsRuntime && typeof modsRuntime.init === 'function') {
+            modsRuntime.init().catch((e) => console.warn('[starcat] mods init warning:', e));
+          }
+        } catch (e) {
+          console.error('[starcat] mods factory error:', e);
+        }
+      }
+
+      // Live Side-Pane Avoidance + 6-Frame State Coordinator (single-flight loop: P1-3, P1-4, P1-5, P1-13)
       let lastSideInset = -1;
       let lastWaitSeq = 0;
       let lastTurnSeq = 0;
       let currentLiveExpr = 'idle';
       let avoidSidePaneEnabled = true;
+      let reviewAlertOn = true;
 
-      window.__dshWhaleEventBus.on('dshw:settings-changed', (patch) => {
-        if (patch && typeof patch.avoidSidePane === 'boolean') {
-          avoidSidePaneEnabled = patch.avoidSidePane;
-        }
-      });
+      async function reloadSizeFlags() {
+        try {
+          const szRes = await ipcFetchText('/dsh-whale/size.json');
+          if (szRes.ok) {
+            const sz = JSON.parse(szRes.text);
+            if (typeof sz.avoidSidePane === 'boolean') avoidSidePaneEnabled = sz.avoidSidePane;
+            if (typeof sz.reviewAlertOn === 'boolean') reviewAlertOn = sz.reviewAlertOn;
+          }
+        } catch {}
+      }
 
-      // Read initial avoidSidePane setting
-      try {
-        const szRes = await ipcFetchText('/dsh-whale/size.json');
-        if (szRes.ok) {
-          const sz = JSON.parse(szRes.text);
-          if (typeof sz.avoidSidePane === 'boolean') avoidSidePaneEnabled = sz.avoidSidePane;
-        }
-      } catch {}
+      // Listen on both kernel's 'settings' event and 'dshw:settings-changed' (P1-3)
+      window.__dshWhaleEventBus.on('settings', () => { reloadSizeFlags(); });
+      window.__dshWhaleEventBus.on('dshw:settings-changed', () => { reloadSizeFlags(); });
+      await reloadSizeFlags();
 
       async function syncSidePaneAndState() {
         try {
-          // 1. Right-side-pane avoidance
+          // 1. Right-side-pane avoidance on real .dshwv-root element (P1-3)
           let inset = 0;
           if (avoidSidePaneEnabled) {
             const wcv = await ipcRenderer.invoke('starcat:get-side-pane-bounds').catch(() => null);
@@ -277,13 +336,13 @@
           if (inset !== lastSideInset) {
             lastSideInset = inset;
             document.documentElement.style.setProperty('--starcat-side-inset', inset + 'px');
-            const wrap = document.getElementById('dsh-whale-wrap') || document.querySelector('.dshwv-wrap');
-            if (wrap) {
-              wrap.style.marginRight = inset > 0 ? (inset + 8) + 'px' : '';
+            const rootEl = document.querySelector('.dshwv-root');
+            if (rootEl) {
+              rootEl.style.marginRight = inset > 0 ? (inset + 8) + 'px' : '';
             }
           }
 
-          // 2. Live Antigravity state -> 5-frame expression sync
+          // 2. Live Antigravity state -> 6-frame expression sync
           const waitRes = await ipcFetchText('/dsh-whale/wait.json');
           const waitData = waitRes.ok ? JSON.parse(waitRes.text) : null;
           const domWait = detectDomWaitingPrompt();
@@ -292,7 +351,7 @@
 
           if (waitData && waitData.seq && waitData.seq !== lastWaitSeq) {
             lastWaitSeq = waitData.seq;
-            if (waitData.waiting) {
+            if (waitData.waiting && reviewAlertOn) {
               showReviewAlertToast(waitData.projectName, waitData.label);
             }
           }
@@ -300,7 +359,7 @@
             const hadPrev = lastTurnSeq > 0;
             lastTurnSeq = waitData.turnSeq;
             if (hadPrev && typeof window.__starcatSetLiveExpr === 'function') {
-              window.__starcatSetLiveExpr('grin', 3500);
+              window.__starcatSetLiveExpr('grin', 3200, false);
             }
           }
 
@@ -312,10 +371,8 @@
             }
           }
 
-          // 3. Coordinate WCV Z-Order when any Whale menu, dropdown, or modal is open
-          const hasModal = Boolean(document.querySelector(
-            '.dshwv-menu.open, .dshwv-bubmask, .dshwv-framemask, .dshwv-resmask, .dshwv-usage-mask, .dshwv-qedit, .dshwv-modmask, .dshwv-rolelist.open, .dshwv-audiolist.open'
-          ));
+          // 3. Coordinate WCV Z-Order only for genuinely VISIBLE overlays (P1-4)
+          const hasModal = hasVisibleWhaleOverlay();
           ipcRenderer.invoke('starcat:set-overlay-active', hasModal).catch(() => {});
         } catch {}
       }
@@ -334,20 +391,31 @@
         } catch {}
       }
 
+      // Trailing debounce MutationObserver (P2-7)
       let domMutTimer = null;
       try {
         const mo = new MutationObserver(() => {
-          if (domMutTimer) return;
+          if (domMutTimer) clearTimeout(domMutTimer);
           domMutTimer = setTimeout(() => {
             domMutTimer = null;
             syncDomExprFast();
-          }, 90);
+          }, 140);
         });
-        mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'disabled', 'class'] });
+        mo.observe(document.body, { childList: true, subtree: true });
       } catch {}
 
-      setInterval(syncSidePaneAndState, 600);
-      setTimeout(syncSidePaneAndState, 250);
+      // Single-flight sequential loop (P1-5: prevents overlapping RPCs & out-of-order overwrites)
+      let stopped = false;
+      window.addEventListener('beforeunload', () => { stopped = true; }, { once: true });
+      async function pollLoop() {
+        if (stopped) return;
+        try {
+          await syncSidePaneAndState();
+        } finally {
+          if (!stopped) setTimeout(pollLoop, 650);
+        }
+      }
+      setTimeout(pollLoop, 250);
     }
 
     if (document.readyState === 'loading') {

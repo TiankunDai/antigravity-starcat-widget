@@ -125,7 +125,7 @@ const MERGED_RANDOM_LINES = [
 function createDefaultBubbleConfig() {
   return {
     v: 2,
-    starcatRev: 2,
+    starcatRev: 4,
     items: [
       {
         kind: 'custom',
@@ -133,19 +133,27 @@ function createDefaultBubbleConfig() {
           {
             type: 'balance',
             view: 'bar',
-            size: 6,
+            size: 11,
             bold: true,
             color: '#6247b8',
-            tpl: '周额度 {weekly_pct}%',
+            tpl: '✦ 周额度',
             row: 1
           },
           {
             type: 'today',
             view: 'bar',
-            size: 4,
+            size: 8,
             color: '#7c5ce0',
-            tpl: '5h {five_h_pct}% · {five_h_reset}',
+            tpl: '5h 额度',
             row: 2
+          },
+          {
+            type: 'today',
+            view: 'text',
+            size: 4,
+            color: '#8f7cc8',
+            tpl: '{model} · 本轮 周{turn_weekly} / 5h{turn_5h}',
+            row: 3
           }
         ],
         durationMs: 6000

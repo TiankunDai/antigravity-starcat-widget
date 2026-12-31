@@ -40,12 +40,24 @@
       }
     }
 
-    function probeHealth(port, timeoutMs = 1000) {
+    // P2-6: Verify /health JSON identity (plugin === PLUGIN_ID), not just HTTP 200
+    function probeHealth(port, expectedPid = 0, timeoutMs = 1000) {
       return new Promise((resolve) => {
         if (!port) return resolve(false);
         const req = http.get({ hostname: '127.0.0.1', port, path: '/health', timeout: timeoutMs }, (res) => {
-          res.resume();
-          resolve(res.statusCode === 200);
+          const chunks = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('end', () => {
+            if (res.statusCode !== 200) return resolve(false);
+            try {
+              const j = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+              if (!j || j.ok !== true || j.plugin !== PLUGIN_ID) return resolve(false);
+              if (expectedPid && Number(j.pid) !== Number(expectedPid)) return resolve(false);
+              resolve(true);
+            } catch {
+              resolve(false);
+            }
+          });
         });
         req.on('timeout', () => { req.destroy(); resolve(false); });
         req.on('error', () => resolve(false));
@@ -54,7 +66,7 @@
 
     async function ensureSidecarRunning() {
       const ptr = readJsonSafe(RUNTIME_PTR_PATH);
-      if (ptr && ptr.port && isPidAlive(ptr.pid) && await probeHealth(ptr.port, 900)) {
+      if (ptr && ptr.port && isPidAlive(ptr.pid) && await probeHealth(ptr.port, ptr.pid, 900)) {
         return { ok: true, port: ptr.port, url: `http://127.0.0.1:${ptr.port}`, pluginDir: PLUGIN_DIR };
       }
 
@@ -78,7 +90,7 @@
           for (let i = 0; i < 25; i++) {
             await new Promise((r) => setTimeout(r, 200));
             const nextPtr = readJsonSafe(RUNTIME_PTR_PATH);
-            if (nextPtr && nextPtr.port && await probeHealth(nextPtr.port, 600)) {
+            if (nextPtr && nextPtr.port && await probeHealth(nextPtr.port, nextPtr.pid, 600)) {
               return { ok: true, port: nextPtr.port, url: `http://127.0.0.1:${nextPtr.port}`, pluginDir: PLUGIN_DIR };
             }
           }
@@ -90,7 +102,6 @@
       return bootPromise;
     }
 
-    // --- Antigravity 2.43+ native WebContentsView side-pane detection (reference: antigravity-observer) ---
     let _cachedWcvMods = null;
     function tryRequireDistMod(name) {
       try { return require('./' + name); } catch {}
@@ -258,8 +269,14 @@
       if (!ctrl || typeof ctrl.setPortalOverlayOpen !== 'function') return { ok: false };
       const next = Boolean(active);
       if (Boolean(overlayState.get(win)) === next) return { ok: true };
-      overlayState.set(win, next);
-      try { ctrl.setPortalOverlayOpen(win, next); return { ok: true }; } catch { return { ok: false }; }
+      try {
+        ctrl.setPortalOverlayOpen(win, next);
+        // P2-6: Commit cache only AFTER setPortalOverlayOpen succeeds
+        overlayState.set(win, next);
+        return { ok: true };
+      } catch {
+        return { ok: false };
+      }
     });
   } catch (err) {
     try { console.error('[antigravity-starcat-widget] main_bridge error:', err); } catch {}

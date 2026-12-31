@@ -2,9 +2,16 @@
 'use strict';
 
 /**
- * Antigravity StarCat Widget — Sidecar & Host Server
- * 完整对齐 Whale-Widget v0.5.0 前端协议（GET / PUT / POST 及返回结构），
- * 并接入 Antigravity Language Server 周额度 / 5h 额度 / 思考与待确认遥测。
+ * Antigravity StarCat Widget — Sidecar & Host Server (v1.1.0)
+ * 已纳入 Kimi K3.1 Pro 复核修复：
+ * - P0-2: 向 desktopSupervisor 传递真实 Map 路由表（支持 .has() / .get() 与 asset 前缀）
+ * - P0-3: 持久化 turnSeq 与短期回合历史（turn-state.json）
+ * - P1-1: saveSize() 返回 { ok: true, ...next }，selectRole() 返回布尔值
+ * - P1-2: 严格白名单 ID 校验 + path.relative() 防目录穿越 + 本机/安全 Origin 校验（关闭通配 * CORS）
+ * - P1-7: 自定义角色缺表情帧时回退自身本体或 404，绝不串回内置星辉猫娘
+ * - P1-11: 断线/无周额度时 totalBalance=null，不伪装 0% 触发误报
+ * - P1-12/P1-13: 强制归一化旧 usage-settings（关闭峰谷/联网校时/旧预算/DeepSeek 充值文案，补齐 ttlSet）
+ * - P2-3/P2-4: 删除角色时一并清理磁盘文件；有界去重 Set；返回多条历史回合事件
  */
 
 const fs = require('node:fs');
@@ -15,8 +22,9 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-  const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 const BIND_HOST = '127.0.0.1';
+const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function resolvePackageRoot() {
   const candidates = [
@@ -52,6 +60,7 @@ const USER_MODS_DIR = path.join(DATA_DIR, 'mods');
 const SIZE_FILE = path.join(DATA_DIR, 'size.json');
 const BUBBLE_FILE = path.join(DATA_DIR, 'bubble.json');
 const USAGE_SETTINGS_FILE = path.join(DATA_DIR, 'usage-settings.json');
+const TURN_STATE_FILE = path.join(DATA_DIR, 'turn-state.json');
 const PLACEMENT_FILE = path.join(DATA_DIR, 'desktop-placement.json');
 
 const MIME_MAP = {
@@ -152,8 +161,62 @@ const STARCAT_EXPR_FILES = {
   eat: 'starcat-eat.png',
   xd: 'starcat-xd.png',
   grin: 'starcat-grin.png',
-  wait: 'starcat-wait.png'
+  wait: 'starcat-wait.png',
+  question: 'starcat-wait.png',
+  approval: 'starcat-wait.png',
+  review: 'starcat-wait.png',
+  cost: 'starcat-grin.png',
+  turnEnd: 'starcat-grin.png'
 };
+
+function isSafeId(id) {
+  return typeof id === 'string' && SAFE_ID_RE.test(id) && !id.includes('..') && !id.includes('/') && !id.includes('\\');
+}
+
+function safeChildPath(baseDir, fileName) {
+  if (!fileName || typeof fileName !== 'string' || fileName.includes('/') || fileName.includes('\\') || fileName.includes('..')) {
+    return '';
+  }
+  const base = path.resolve(baseDir);
+  const full = path.resolve(base, fileName);
+  const rel = path.relative(base, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return '';
+  return full;
+}
+
+function resolveSafePath(baseDir, relPath) {
+  let clean;
+  try {
+    clean = decodeURIComponent(String(relPath || '')).replace(/^[/\\]+/, '');
+  } catch {
+    return '';
+  }
+  if (!clean || clean.includes('\0') || clean.includes('..')) return '';
+  const base = path.resolve(baseDir);
+  const full = path.resolve(base, clean);
+  const rel = path.relative(base, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return '';
+  return full;
+}
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    if (u.protocol === 'file:' || u.protocol === 'vscode-webview:' || u.protocol === 'app:') return true;
+    return u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
+function corsHeadersFor(req) {
+  const origin = req && req.headers && req.headers.origin ? String(req.headers.origin) : '';
+  if (origin && isAllowedOrigin(origin)) {
+    return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
+  }
+  return {};
+}
 
 function ensureDir(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); } catch {}
@@ -195,7 +258,15 @@ function deepMerge(base, patch) {
 }
 
 function localClockStatus() {
-  return { enabled: true, source: 'local', offset: 0, ageMs: 0, confirming: false };
+  return { enabled: false, source: 'local', offset: 0, ageMs: 0, confirming: false };
+}
+
+function addBounded(set, key, max = 500) {
+  set.add(key);
+  if (set.size > max) {
+    const first = set.values().next().value;
+    if (first !== undefined) set.delete(first);
+  }
 }
 
 /* ============================== size.json ============================== */
@@ -222,10 +293,11 @@ function readSize() {
   return normalizeSize(readJson(SIZE_FILE, {}));
 }
 
+// Returns { ok: true, ...next } so desktopSupervisor's `if (!result.ok)` contract is satisfied (P1-1)
 function saveSize(patch) {
   const next = normalizeSize(deepMerge(readSize(), isObj(patch) ? patch : {}));
   writeJsonAtomic(SIZE_FILE, next);
-  return next;
+  return { ok: true, ...next };
 }
 
 /* ============================== bubble.json ============================== */
@@ -233,8 +305,7 @@ function saveSize(patch) {
 function readBubble() {
   const saved = readJson(BUBBLE_FILE, null);
   if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
-    // Auto-upgrade unmodified v1.0.0/v1.0.1 default bubble to v2 bar-style weekly quota + purple pool
-    if (!saved.starcatRev && !saved.userEdited) {
+    if ((Number(saved.starcatRev) || 0) < 4 && !saved.userEdited) {
       const upgraded = createDefaultBubbleConfig();
       try { writeJsonAtomic(BUBBLE_FILE, upgraded); } catch {}
       return upgraded;
@@ -255,7 +326,7 @@ function saveBubble(body) {
   const cur = readBubble();
   const next = deepMerge(cur, payload);
   next.v = 2;
-  next.starcatRev = 2;
+  next.starcatRev = 4;
   next.userEdited = true;
   if (Array.isArray(payload.items)) next.items = payload.items;
   else if (!Array.isArray(next.items)) next.items = cur.items;
@@ -268,6 +339,7 @@ function saveBubble(body) {
 /* ============================== usage-settings.json ============================== */
 
 function defaultUsageSettings() {
+  const sz = readSize();
   return {
     taskEnd: { on: true, sel: 'frag:cost_a' },
     subagent: { mute: true },
@@ -277,13 +349,14 @@ function defaultUsageSettings() {
     wait: { charClose: true },
     events: {
       press: { vol: 0.18 },
-      turnCost: { on: true, vol: 0.18, volSet: false, bubbleOn: true, autoClose: true, ttlSec: 10 },
-      question: { on: true, vol: 0.22, soundOn: true, sel: 'frag:ask_a', bubbleOn: true, autoClose: true, ttlSec: 6 },
-      approval: { on: true, vol: 0.25, soundOn: true, sel: 'frag:review_alert', bubbleOn: true, autoClose: true, ttlSec: 6 }
+      turnCost: { on: true, vol: 0.18, volSet: false, bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 10 },
+      question: { on: true, vol: 0.22, soundOn: true, sel: 'frag:ask_a', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 },
+      approval: { on: true, vol: 0.25, soundOn: true, sel: 'frag:review_alert', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 }
     },
     alert: {
-      on: true,
-      below: 20,
+      on: sz.lowWeeklyAlertOn !== false,
+      below: sz.lowWeeklyThreshold || 20,
+      currency: '%',
       msg: '周额度预警：当前周剩余已低于 {below}%',
       lines: [
         { type: 'text', text: '老大~ 你的 Antigravity 周额度', size: 5, bold: true },
@@ -291,11 +364,13 @@ function defaultUsageSettings() {
         { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 }
       ],
       autoClose: true,
+      ttlSet: true,
       ttlSec: 6
     },
     budget: {
       on: false,
       amount: 100,
+      currency: '%',
       msg: '提示',
       lines: [],
       autoClose: true,
@@ -305,29 +380,68 @@ function defaultUsageSettings() {
       frameId: '',
       lines: [
         { type: 'text', text: '本轮已完成 · 额度状态', size: 7, bold: true, rgb: 'galaxy' },
-        { type: 'balance', size: 12, bold: true, rgb: 'macaron', tpl: '周剩余 {weekly_pct}%' },
-        { type: 'today', size: 4, color: '#d38cec', tpl: '5h {five_h_pct}% · 本轮周{turn_weekly}' }
+        { type: 'balance', view: 'bar', size: 10, bold: true, color: '#6247b8', tpl: '✦ 周额度' },
+        { type: 'today', view: 'text', size: 4, color: '#7c5ce0', tpl: '5h {five_h_pct}% · 本轮周{turn_weekly}' }
       ]
     },
     periodTip: {
       on: false,
       systemNotify: false,
-      switch: { on: false, soundOn: true, sel: 'frag:period_a', vol: 0.2, autoClose: true, ttlSec: 8, lines: [] },
-      advance: { on: false, soundOn: true, sel: 'frag:period_a', vol: 0.2, minutes: [10, 5, 3, 1], autoClose: true, ttlSec: 8, lines: [] },
+      switch: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, autoClose: true, ttlSec: 8, lines: [] },
+      advance: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, minutes: [10, 5, 3, 1], autoClose: true, ttlSec: 8, lines: [] },
       open: { on: false, autoClose: true, ttlSec: 8, lines: [] }
     }
   };
 }
 
+function normalizeUsageSettings(raw) {
+  const def = defaultUsageSettings();
+  const s = deepMerge(def, isObj(raw) ? raw : {});
+  // P1-12: Force disable obsolete DeepSeek/DSH features so legacy files never misfire
+  s.networkClock = false;
+  s.clockProbe = false;
+  s.autoRefreshTip = false;
+  s.budget = { ...def.budget, on: false };
+  s.periodTip = {
+    ...def.periodTip,
+    on: false,
+    systemNotify: false,
+    switch: { ...def.periodTip.switch, on: false },
+    advance: { ...def.periodTip.advance, on: false },
+    open: { ...def.periodTip.open, on: false }
+  };
+  if (s.alert) {
+    s.alert.currency = '%';
+    const rawAlertStr = JSON.stringify(s.alert.lines || []);
+    if (/platform\.deepseek\.com|DS余额|DS 余额/i.test(rawAlertStr)) {
+      s.alert.lines = def.alert.lines;
+    }
+  }
+  if (s.events) {
+    for (const k of ['question', 'approval', 'turnCost']) {
+      if (s.events[k] && s.events[k].autoClose === true && s.events[k].ttlSec > 0) {
+        s.events[k].ttlSet = true;
+      }
+    }
+  }
+  return s;
+}
+
 function readUsageSettings() {
-  const saved = readJson(USAGE_SETTINGS_FILE, {});
-  return deepMerge(defaultUsageSettings(), isObj(saved) ? saved : {});
+  return normalizeUsageSettings(readJson(USAGE_SETTINGS_FILE, {}));
 }
 
 function writeUsageSettings(patch) {
   const cur = readUsageSettings();
-  const next = deepMerge(cur, isObj(patch) ? patch : {});
+  const next = normalizeUsageSettings(deepMerge(cur, isObj(patch) ? patch : {}));
   writeJsonAtomic(USAGE_SETTINGS_FILE, next);
+  // Keep lowWeeklyThreshold / lowWeeklyAlertOn in sync with alert config (P1-13)
+  if (patch && patch.alert) {
+    const szPatch = {};
+    if (typeof next.alert.on === 'boolean') szPatch.lowWeeklyAlertOn = next.alert.on;
+    if (Number.isFinite(Number(next.alert.below))) szPatch.lowWeeklyThreshold = Math.round(Number(next.alert.below));
+    if (Object.keys(szPatch).length) saveSize(szPatch);
+  }
   return { ok: true, settings: next, clock: localClockStatus() };
 }
 
@@ -349,7 +463,11 @@ function builtinStarCatRole() {
       eat: { on: true, emojis: [], has: true },
       xd: { on: true, emojis: [], has: true },
       grin: { on: true, emojis: [], has: true },
-      wait: { on: true, emojis: [], has: true }
+      wait: { on: true, emojis: [], has: true },
+      question: { on: true, emojis: [], has: true },
+      approval: { on: true, emojis: [], has: true },
+      cost: { on: true, emojis: [], has: true },
+      turnEnd: { on: true, emojis: [], has: true }
     },
     frameId: '',
     bx: -416,
@@ -367,7 +485,7 @@ function readRoleStore() {
   const items = Array.isArray(idx.items) ? idx.items : [];
   const defaultMeta = items.find((r) => r && r.id === 'default');
   const mergedDefault = defaultMeta ? deepMerge(builtinStarCatRole(), defaultMeta) : builtinStarCatRole();
-  const customs = items.filter((r) => r && r.id && r.id !== 'default');
+  const customs = items.filter((r) => r && isSafeId(r.id) && r.id !== 'default');
   const all = [mergedDefault, ...customs];
   const rawActive = idx.active || idx.selected || 'default';
   const active = all.some((r) => r.id === rawActive) ? rawActive : 'default';
@@ -378,8 +496,26 @@ function saveRoleStore(active, roles) {
   writeJsonAtomic(path.join(ROLES_DIR, 'roles.json'), { active, selected: active, items: roles });
 }
 
+function findCustomRoleImage(roleId) {
+  if (!isSafeId(roleId) || roleId === 'default') return '';
+  for (const ext of ['png', 'gif', 'webp', 'jpg']) {
+    const p = safeChildPath(ROLES_DIR, `${roleId}.${ext}`);
+    if (p && fs.existsSync(p)) return p;
+  }
+  return '';
+}
+
+function findCustomExprImage(roleId, key) {
+  if (!isSafeId(roleId) || !isSafeId(key)) return '';
+  for (const ext of ['png', 'gif', 'webp', 'jpg']) {
+    const p = safeChildPath(ROLES_DIR, `${roleId}-${key}.${ext}`);
+    if (p && fs.existsSync(p)) return p;
+  }
+  return '';
+}
+
 function roleExprExists(roleId, key) {
-  if (fs.existsSync(path.join(ROLES_DIR, `${roleId}-${key}.png`))) return true;
+  if (findCustomExprImage(roleId, key)) return true;
   if (roleId === 'default' && STARCAT_EXPR_FILES[key]) return true;
   return false;
 }
@@ -391,8 +527,9 @@ function rolesPayload() {
     const exprUrls = {};
     const rawExpr = isObj(r.expressions) ? r.expressions : {};
     for (const k of Object.keys(rawExpr)) {
+      if (!isSafeId(k)) continue;
       const rec = isObj(rawExpr[k]) ? rawExpr[k] : {};
-      const has = roleExprExists(r.id, k) || Boolean(rec.has);
+      const has = roleExprExists(r.id, k);
       expressions[k] = { on: rec.on !== false, emojis: Array.isArray(rec.emojis) ? rec.emojis : [], has };
       if (has) {
         exprUrls[k] = `/dsh-whale/role-expr.png?id=${encodeURIComponent(r.id)}&key=${encodeURIComponent(k)}`;
@@ -439,11 +576,7 @@ function audioFragmentsPayload() {
 }
 
 function audioPayload() {
-  return {
-    ok: true,
-    groups: audioGroupsPayload(),
-    fragments: audioFragmentsPayload()
-  };
+  return { ok: true, groups: audioGroupsPayload(), fragments: audioFragmentsPayload() };
 }
 
 /* ============================== bubble-imgs.json ============================== */
@@ -481,7 +614,7 @@ function listMods() {
   const scanDir = (dir, source) => {
     if (!fs.existsSync(dir)) return;
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!ent.isDirectory()) continue;
+      if (!ent.isDirectory() || !isSafeId(ent.name)) continue;
       const manifestPath = path.join(dir, ent.name, 'mod.json');
       const entryPath = path.join(dir, ent.name, 'index.js');
       if (!fs.existsSync(manifestPath) || !fs.existsSync(entryPath)) continue;
@@ -503,20 +636,20 @@ function listMods() {
 
 /* ============================== HTTP helpers ============================== */
 
-function sendJson(res, obj, code = 200) {
+function sendJson(res, req, obj, code = 200) {
   const buf = Buffer.from(JSON.stringify(obj), 'utf8');
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
+    ...corsHeadersFor(req),
     'Content-Length': buf.length
   });
   res.end(buf);
 }
 
-function sendFile(res, filePath, contentType) {
+function sendFile(res, req, filePath, contentType) {
   if (!filePath || !fs.existsSync(filePath)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...corsHeadersFor(req) });
     res.end('not found');
     return;
   }
@@ -525,7 +658,7 @@ function sendFile(res, filePath, contentType) {
   res.writeHead(200, {
     'Content-Type': contentType || MIME_MAP[ext] || 'application/octet-stream',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
+    ...corsHeadersFor(req),
     'Content-Length': buf.length
   });
   res.end(buf);
@@ -557,11 +690,12 @@ function openFolderWindows(dir) {
   } catch {}
 }
 
-function resolveSafePath(baseDir, rel) {
-  const clean = decodeURIComponent(String(rel || '')).replace(/^\/+/, '');
-  const full = path.resolve(baseDir, clean);
-  if (!full.startsWith(path.resolve(baseDir))) return '';
-  return full;
+function detectExtFromMime(mimePart) {
+  const m = String(mimePart || '').toLowerCase();
+  if (m === 'jpeg' || m === 'jpg') return 'jpg';
+  if (m === 'gif') return 'gif';
+  if (m === 'webp') return 'webp';
+  return 'png';
 }
 
 /* ============================== Server ============================== */
@@ -574,7 +708,8 @@ async function startServer(opts = {}) {
   ensureDir(USER_MODS_DIR);
 
   const telemetry = createTelemetryClient({
-    lowWeeklyThresholdPct: readSize().lowWeeklyThreshold
+    lowWeeklyThresholdPct: readSize().lowWeeklyThreshold,
+    stateFile: TURN_STATE_FILE
   });
 
   const claimedWaits = new Set();
@@ -584,8 +719,8 @@ async function startServer(opts = {}) {
   function buildQuotaBalancePayload(snap) {
     const w = snap.weekly;
     const f = snap.fiveH;
-    const wPct = w && typeof w.remainingPct === 'number' ? w.remainingPct : null;
-    const fPct = f && typeof f.remainingPct === 'number' ? f.remainingPct : null;
+    const wPct = (snap.connected && w && typeof w.remainingPct === 'number') ? w.remainingPct : null;
+    const fPct = (snap.connected && f && typeof f.remainingPct === 'number') ? f.remainingPct : null;
     const wStr = wPct != null ? `${wPct.toFixed(1)}%` : '--%';
     const fStr = fPct != null ? `${fPct.toFixed(1)}%` : '--%';
     const wReset = (w && w.resetCountdown) ? w.resetCountdown : '待同步';
@@ -595,8 +730,9 @@ async function startServer(opts = {}) {
       : `模型 ${snap.modelLabel || 'Gemini'}`;
     return {
       ok: true,
-      connected: snap.connected,
-      is_available: snap.connected,
+      connected: Boolean(snap.connected),
+      stale: Boolean(snap.stale),
+      is_available: Boolean(snap.connected),
       provider: 'antigravity',
       error: snap.error || '',
       modelLabel: snap.modelLabel || 'Gemini',
@@ -604,21 +740,22 @@ async function startServer(opts = {}) {
       fiveH: f,
       groups: snap.groups || [],
       lowWeeklyThresholdPct: snap.lowWeeklyThresholdPct,
-      lowWeeklyAlert: snap.lowWeeklyAlert,
-      isThinking: snap.isThinking,
-      waiting: snap.waiting,
+      lowWeeklyAlert: Boolean(snap.lowWeeklyAlert),
+      isThinking: Boolean(snap.isThinking),
+      waiting: Boolean(snap.waiting),
       waitSeq: snap.waitSeq,
       waitingItems: snap.waitingItems || [],
       lastTurn: snap.lastTurn,
       templateCtx: snap.templateCtx,
       clock: localClockStatus(),
-      totalBalance: wPct != null ? wPct : 0,
+      // P1-11: Send null (NEVER 0) when disconnected/unavailable so alerts never false-trigger
+      totalBalance: wPct,
       balance: wStr,
       balanceNum: wPct,
       currency: '%',
-      todayUsage: fPct != null ? fPct : null,
+      todayUsage: fPct,
       todayUsageCurrency: '%',
-      usageLabel: 'Antigravity 遥测',
+      usageLabel: snap.stale ? 'Antigravity 遥测（缓存）' : 'Antigravity 遥测',
       version: VERSION,
       versionLabel: `v${VERSION} · StarCat`,
       peakNextChangeAt: (w && w.resetMs) ? Math.floor(w.resetMs / 1000) : null,
@@ -638,18 +775,21 @@ async function startServer(opts = {}) {
     const force = url.searchParams.get('force') === '1' || url.searchParams.get('refresh') === '1';
     const sz = readSize();
     const snap = await telemetry.getSnapshot(force, sz.lowWeeklyThreshold);
-    sendJson(res, buildQuotaBalancePayload(snap));
+    sendJson(res, req, buildQuotaBalancePayload(snap));
   }
 
   async function handleRequest(req, res) {
-    const url = new URL(req.url || '/', `http://${BIND_HOST}`);
-    const pathname = url.pathname;
+    const origin = req && req.headers && req.headers.origin ? String(req.headers.origin) : '';
     const method = String(req.method || 'GET').toUpperCase();
-    const isWrite = method === 'POST' || method === 'PUT';
+    if (origin && !isAllowedOrigin(origin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'forbidden origin' }));
+      return;
+    }
 
     if (method === 'OPTIONS') {
       res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
+        ...corsHeadersFor(req),
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization'
       });
@@ -657,11 +797,15 @@ async function startServer(opts = {}) {
       return;
     }
 
+    const url = new URL(req.url || '/', `http://${BIND_HOST}`);
+    const pathname = url.pathname;
+    const isWrite = method === 'POST' || method === 'PUT';
+
     if (pathname === '/' || pathname === '/index.html') {
-      return sendFile(res, path.join(__dirname, 'ui.html'), 'text/html; charset=utf-8');
+      return sendFile(res, req, path.join(__dirname, 'ui.html'), 'text/html; charset=utf-8');
     }
     if (pathname === '/health') {
-      return sendJson(res, { ok: true, plugin: PLUGIN_ID, version: VERSION, pid: process.pid, port: currentPort });
+      return sendJson(res, req, { ok: true, plugin: PLUGIN_ID, version: VERSION, pid: process.pid, port: currentPort });
     }
     if (!pathname.startsWith('/dsh-whale/')) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -671,62 +815,62 @@ async function startServer(opts = {}) {
     const sub = pathname.slice('/dsh-whale/'.length);
 
     try {
-      // 1. Quota & Balance
       if (sub === 'quota.json' || sub === 'balance.json') {
         return await handleQuotaOrBalance(req, res, url);
       }
 
-      // 2. last-turn.json (GET + POST claimSeq)
       if (sub === 'last-turn.json') {
         if (method === 'POST') {
           const body = await readJsonBody(req);
           const seq = Number(body && body.claimSeq);
           const valid = Number.isSafeInteger(seq) && seq > 0;
           const claimed = valid && !claimedTurnSeqs.has(seq);
-          if (claimed) claimedTurnSeqs.add(seq);
-          return sendJson(res, { ok: valid, claimed }, valid ? 200 : 400);
+          if (claimed) addBounded(claimedTurnSeqs, seq);
+          return sendJson(res, req, { ok: valid, claimed }, valid ? 200 : 400);
         }
         await telemetry.getSnapshot(false);
         const lt = telemetry.getLastTurn();
-        const since = url.searchParams.get('since');
-        const fresh = url.searchParams.get('fresh') === '1';
-        const hasTurn = lt.seq > 0 && lt.finishedAt > 0;
-        const notice = hasTurn
+        const toNotice = (t) => (t && t.seq > 0 && t.finishedAt > 0
           ? {
               ok: true,
               claimNotice: true,
-              seq: lt.seq,
-              turn: lt.seq,
-              amount: lt.weeklyDeltaPct || 0,
-              tokens: lt.turnTokens || 0,
-              ts: lt.finishedAt,
-              sessionName: lt.modelLabel || 'Gemini',
-              model: lt.modelLabel || 'Gemini',
+              seq: t.seq,
+              turn: t.seq,
+              amount: t.weeklyDeltaPct || 0,
+              tokens: t.turnTokens || 0,
+              ts: t.finishedAt,
+              sessionName: t.modelLabel || 'Gemini',
+              model: t.modelLabel || 'Gemini',
               provider: 'antigravity',
               currency: '%',
-              weeklyDeltaPct: lt.weeklyDeltaPct || 0,
-              fiveHDeltaPct: lt.fiveHDeltaPct || 0,
-              usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, total: lt.turnTokens || 0 }
+              weeklyDeltaPct: t.weeklyDeltaPct || 0,
+              fiveHDeltaPct: t.fiveHDeltaPct || 0,
+              usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, total: t.turnTokens || 0 }
             }
-          : { ok: true, seq: 0, turn: null, amount: null, tokens: null, ts: null, model: null, currency: '%', usage: null };
+          : { ok: true, seq: 0, turn: null, amount: null, tokens: null, ts: null, model: null, currency: '%', usage: null });
+        const payload = toNotice(lt);
+        const since = url.searchParams.get('since');
+        const fresh = url.searchParams.get('fresh') === '1';
         if (since !== null && Number.isSafeInteger(+since) && +since >= 0) {
-          notice.events = (hasTurn && lt.seq > +since && !(fresh && claimedTurnSeqs.has(lt.seq))) ? [notice] : [];
+          const hist = Array.isArray(lt.history) ? lt.history : [];
+          payload.events = hist
+            .filter((t) => t && t.seq > +since && t.finishedAt > 0 && !(fresh && claimedTurnSeqs.has(t.seq)))
+            .map(toNotice);
         }
-        return sendJson(res, notice);
+        return sendJson(res, req, payload);
       }
 
-      // 3. wait.json (GET + POST claimWait)
       if (sub === 'wait.json') {
         if (method === 'POST') {
           const body = await readJsonBody(req);
           const key = String((body && body.claimWait) || '');
           const claimed = Boolean(key) && !claimedWaits.has(key);
-          if (claimed) claimedWaits.add(key);
-          return sendJson(res, { ok: true, claimed });
+          if (claimed) addBounded(claimedWaits, key);
+          return sendJson(res, req, { ok: true, claimed });
         }
         const ws = await telemetry.getWaitState(false);
         const pendings = (ws.items || []).map((it) => {
-          const key = `${it.convId}:${it.kind}:${it.stepIndex}`;
+          const key = `${it.convId}:${it.kind}:${it.stepIndex}:${it.updatedAtMs || 0}`;
           return {
             kind: it.kind === 'question' ? 'question' : 'approval',
             id: key,
@@ -738,7 +882,7 @@ async function startServer(opts = {}) {
             label: it.label
           };
         });
-        return sendJson(res, {
+        return sendJson(res, req, {
           ...ws,
           pending: pendings[0] || null,
           pendings,
@@ -746,123 +890,142 @@ async function startServer(opts = {}) {
         });
       }
 
-      // 4. token-usage.json
       if (sub === 'token-usage.json') {
         const snap = await telemetry.getSnapshot(false);
-        return sendJson(res, {
+        return sendJson(res, req, {
           ok: true,
-          today: { date: new Date().toISOString().slice(0, 10), total: 0, amount: 0 },
-          all: { total: 0, amount: 0 },
-          last: null,
+          today: { date: new Date().toISOString().slice(0, 10), total: snap.sessionTokens || 0, amount: 0 },
+          all: { total: snap.sessionTokens || 0, amount: 0 },
+          last: snap.lastTurn && snap.lastTurn.finishedAt ? { tokens: snap.lastTurn.turnTokens || 0, amount: snap.lastTurn.weeklyDeltaPct || 0 } : null,
           modelLabel: snap.modelLabel,
           weekly: snap.weekly,
           fiveH: snap.fiveH
         });
       }
 
-      // 5. size.json (GET + PUT/POST)
       if (sub === 'size.json') {
         if (isWrite) {
           const patch = await readJsonBody(req);
-          if (!isObj(patch)) return sendJson(res, { ok: false, error: 'invalid size config' }, 400);
+          if (!isObj(patch)) return sendJson(res, req, { ok: false, error: 'invalid size config' }, 400);
           const saved = saveSize(patch);
-          return sendJson(res, { ok: true, ...saved, version: VERSION, versionLabel: `v${VERSION} · StarCat` });
+          return sendJson(res, req, { ...saved, version: VERSION, versionLabel: `v${VERSION} · StarCat` });
         }
-        return sendJson(res, { ok: true, ...readSize(), version: VERSION, versionLabel: `v${VERSION} · StarCat` });
+        return sendJson(res, req, { ok: true, ...readSize(), version: VERSION, versionLabel: `v${VERSION} · StarCat` });
       }
 
-      // 6. bubble.json (GET + PUT/POST, returns { ok: true, config })
       if (sub === 'bubble.json') {
         if (isWrite) {
           const body = await readJsonBody(req);
-          if (!isObj(body)) return sendJson(res, { ok: false, error: 'invalid bubble config' }, 400);
+          if (!isObj(body)) return sendJson(res, req, { ok: false, error: 'invalid bubble config' }, 400);
           const cfg = saveBubble(body);
-          return sendJson(res, { ok: true, config: cfg, ...cfg });
+          return sendJson(res, req, { ok: true, config: cfg, ...cfg });
         }
         const cfg = readBubble();
-        return sendJson(res, { ok: true, config: cfg, ...cfg });
+        return sendJson(res, req, { ok: true, config: cfg, ...cfg });
       }
 
-      // 7. usage-settings.json (GET + PUT/POST)
       if (sub === 'usage-settings.json') {
         if (isWrite) {
           const parsed = await readJsonBody(req);
           if (method === 'POST' && parsed && parsed.action === 'calibrateClock') {
-            return sendJson(res, { ok: true, checked: true, clock: localClockStatus() });
+            return sendJson(res, req, { ok: true, checked: false, clock: localClockStatus() });
           }
-          return sendJson(res, writeUsageSettings(parsed));
+          return sendJson(res, req, writeUsageSettings(parsed));
         }
-        return sendJson(res, { ok: true, settings: readUsageSettings(), clock: localClockStatus() });
+        return sendJson(res, req, { ok: true, settings: readUsageSettings(), clock: localClockStatus() });
       }
 
-      // 8. roles.json (GET + POST/PUT)
       if (sub === 'roles.json') {
         if (isWrite) {
           const body = await readJsonBody(req);
           const store = readRoleStore();
           if (body.action === 'select' || body.select) {
             const targetId = String(body.id || body.select || '');
-            const exists = store.roles.some((r) => r.id === targetId);
-            if (!exists) return sendJson(res, { ok: false, error: 'role not found' }, 404);
+            if (!isSafeId(targetId) || !store.roles.some((r) => r.id === targetId)) {
+              return sendJson(res, req, { ok: false, error: 'role not found' }, 404);
+            }
             saveRoleStore(targetId, store.roles);
-            return sendJson(res, rolesPayload());
+            return sendJson(res, req, rolesPayload());
           }
           const copyFromDefault = body.copyFrom === 'default';
           const name = String(body.name || (body.role && body.role.name) || '').trim().slice(0, 24) || '星辉猫娘(副本)';
-          const id = (body.role && body.role.id) || `role_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          const rawId = body.role && body.role.id;
+          const id = rawId ? String(rawId) : `role_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          if (!isSafeId(id) || id === 'default') {
+            return sendJson(res, req, { ok: false, error: 'invalid role id' }, 400);
+          }
           const imageStr = String(body.image || body.imageDataUrl || '');
           let format = 'png';
           if (imageStr) {
             const m = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i.exec(imageStr);
-            if (!m) return sendJson(res, { ok: false, error: 'invalid image data' }, 400);
-            format = m[1] === 'gif' ? 'gif' : 'png';
-            fs.writeFileSync(path.join(ROLES_DIR, `${id}.${format}`), Buffer.from(m[2], 'base64'));
+            if (!m) return sendJson(res, req, { ok: false, error: 'invalid image data' }, 400);
+            format = detectExtFromMime(m[1]);
+            const dst = safeChildPath(ROLES_DIR, `${id}.${format}`);
+            if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+            fs.writeFileSync(dst, Buffer.from(m[2], 'base64'));
           } else if (copyFromDefault) {
-            fs.copyFileSync(path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), path.join(ROLES_DIR, `${id}.png`));
+            const dst = safeChildPath(ROLES_DIR, `${id}.png`);
+            if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+            fs.copyFileSync(path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), dst);
           } else {
-            return sendJson(res, { ok: false, error: 'invalid image data' }, 400);
+            return sendJson(res, req, { ok: false, error: 'invalid image data' }, 400);
           }
           const baseMeta = copyFromDefault ? builtinStarCatRole() : { ...builtinStarCatRole(), expressions: {} };
           const newRole = { ...baseMeta, ...(isObj(body.role) ? body.role : {}), id, name, format, pinnedAt: null, createdAt: Date.now() };
           const roles = store.roles.filter((r) => r.id !== id).concat([newRole]);
           saveRoleStore(body.selectAfter === false ? store.active : id, roles);
-          return sendJson(res, { ...rolesPayload(), id });
+          return sendJson(res, req, { ...rolesPayload(), id });
         }
-        return sendJson(res, rolesPayload());
+        return sendJson(res, req, rolesPayload());
       }
 
       if (sub === 'role-pin.json' && isWrite) {
         const body = await readJsonBody(req);
+        if (!isSafeId(body.id)) return sendJson(res, req, { ok: false, error: 'invalid role id' }, 400);
         const store = readRoleStore();
         const pinned = body.pinned !== undefined ? Boolean(body.pinned) : Boolean(body.pin);
         const roles = store.roles.map((r) => (r.id === body.id ? { ...r, pinnedAt: pinned ? Date.now() : null } : r));
         saveRoleStore(store.active, roles);
-        return sendJson(res, rolesPayload());
+        return sendJson(res, req, rolesPayload());
       }
 
       if (sub === 'role-delete.json' && isWrite) {
         const body = await readJsonBody(req);
-        if (body.id === 'default') return sendJson(res, { ok: false, error: '内置星辉猫娘不可删除' }, 400);
+        if (!isSafeId(body.id) || body.id === 'default') {
+          return sendJson(res, req, { ok: false, error: '内置星辉猫娘不可删除或无效 ID' }, 400);
+        }
         const store = readRoleStore();
         const roles = store.roles.filter((r) => r.id !== body.id);
         const nextActive = store.active === body.id ? 'default' : store.active;
         saveRoleStore(nextActive, roles);
-        return sendJson(res, rolesPayload());
+        // Clean up role image + expression files on disk (P2-3)
+        try {
+          for (const fname of fs.readdirSync(ROLES_DIR)) {
+            if (fname.startsWith(`${body.id}.`) || fname.startsWith(`${body.id}-`)) {
+              const target = safeChildPath(ROLES_DIR, fname);
+              if (target) fs.rmSync(target, { force: true });
+            }
+          }
+        } catch {}
+        return sendJson(res, req, rolesPayload());
       }
 
       if (sub === 'role-combo.json' && isWrite) {
         const body = await readJsonBody(req);
         const store = readRoleStore();
         const id = String(body.id || store.active);
+        if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid role id' }, 400);
         const patch = isObj(body.patch) ? body.patch : body;
         const idx = store.roles.findIndex((r) => r.id === id);
-        if (idx < 0) return sendJson(res, { ok: false, error: 'role not found' }, 404);
+        if (idx < 0) return sendJson(res, req, { ok: false, error: 'role not found' }, 404);
         const target = { ...store.roles[idx] };
         if (typeof patch.image === 'string' && patch.image && id !== 'default') {
           const m = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i.exec(patch.image);
           if (m) {
-            const ext = m[1] === 'gif' ? 'gif' : 'png';
-            fs.writeFileSync(path.join(ROLES_DIR, `${id}.${ext}`), Buffer.from(m[2], 'base64'));
+            const ext = detectExtFromMime(m[1]);
+            const dst = safeChildPath(ROLES_DIR, `${id}.${ext}`);
+            if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+            fs.writeFileSync(dst, Buffer.from(m[2], 'base64'));
             target.format = ext;
           }
         }
@@ -873,90 +1036,102 @@ async function startServer(opts = {}) {
         if (patch.audio === null) delete merged.audio;
         store.roles[idx] = merged;
         saveRoleStore(store.active, store.roles);
-        return sendJson(res, rolesPayload());
+        return sendJson(res, req, rolesPayload());
       }
 
       if (sub === 'role-expression.json' && isWrite) {
         const body = await readJsonBody(req);
         const id = String(body.id || 'default');
-        const key = String(body.key || body.expr || 'bubble').replace(/[^a-z0-9_-]/gi, '');
+        const key = String(body.key || body.expr || 'bubble');
+        if (!isSafeId(id) || !isSafeId(key)) {
+          return sendJson(res, req, { ok: false, error: 'invalid role or expression key' }, 400);
+        }
         const store = readRoleStore();
         const role = store.roles.find((r) => r.id === id);
-        if (!role) return sendJson(res, { ok: false, error: 'role not found' }, 404);
+        if (!role) return sendJson(res, req, { ok: false, error: 'role not found' }, 404);
         if (!isObj(role.expressions)) role.expressions = {};
-        const exprFile = path.join(ROLES_DIR, `${id}-${key}.png`);
         if (body.remove === true) {
-          try { fs.rmSync(exprFile, { force: true }); } catch {}
+          for (const ext of ['png', 'gif', 'webp', 'jpg']) {
+            const p = safeChildPath(ROLES_DIR, `${id}-${key}.${ext}`);
+            if (p) { try { fs.rmSync(p, { force: true }); } catch {} }
+          }
           role.expressions[key] = { ...(role.expressions[key] || {}), has: false };
           saveRoleStore(store.active, store.roles);
-          return sendJson(res, rolesPayload());
+          return sendJson(res, req, rolesPayload());
         }
         const imgData = String(body.image || body.dataUrl || '');
         const m = /^data:image\/(png|jpeg|webp|gif|apng);base64,([A-Za-z0-9+/=]+)$/i.exec(imgData);
-        if (!m) return sendJson(res, { ok: false, error: 'invalid image data' }, 400);
-        fs.writeFileSync(exprFile, Buffer.from(m[2], 'base64'));
+        if (!m) return sendJson(res, req, { ok: false, error: 'invalid image data' }, 400);
+        const ext = detectExtFromMime(m[1]);
+        const dst = safeChildPath(ROLES_DIR, `${id}-${key}.${ext}`);
+        if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+        fs.writeFileSync(dst, Buffer.from(m[2], 'base64'));
         role.expressions[key] = { on: true, emojis: [], ...(role.expressions[key] || {}), has: true };
         saveRoleStore(store.active, store.roles);
-        return sendJson(res, rolesPayload());
+        return sendJson(res, req, rolesPayload());
       }
 
       if (sub === 'roles-folder.json' && isWrite) {
         openFolderWindows(ROLES_DIR);
-        return sendJson(res, { ok: true, path: ROLES_DIR });
+        return sendJson(res, req, { ok: true, path: ROLES_DIR });
       }
 
-      // 9. Role & Expression images
       if (sub === 'image.png') {
         const store = readRoleStore();
-        const sel = store.active || 'default';
-        if (sel !== 'default') {
-          for (const ext of ['png', 'gif', 'webp', 'jpg']) {
-            const p = path.join(ROLES_DIR, `${sel}.${ext}`);
-            if (fs.existsSync(p)) return sendFile(res, p);
-          }
-        }
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), 'image/png');
+        const customImg = findCustomRoleImage(store.active);
+        if (customImg) return sendFile(res, req, customImg);
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), 'image/png');
       }
 
       if (sub === 'role-image.png') {
-        const id = String(url.searchParams.get('id') || 'default').replace(/[^a-z0-9_.-]/gi, '');
+        const id = String(url.searchParams.get('id') || 'default');
+        if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid role id' }, 400);
         if (id !== 'default') {
-          for (const ext of ['png', 'gif', 'webp', 'jpg']) {
-            const p = path.join(ROLES_DIR, `${id}.${ext}`);
-            if (fs.existsSync(p)) return sendFile(res, p);
-          }
+          const customImg = findCustomRoleImage(id);
+          if (customImg) return sendFile(res, req, customImg);
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('role image not found');
+          return;
         }
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), 'image/png');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'starcat-idle.png'), 'image/png');
       }
 
       if (sub === 'role-expr.png') {
-        const id = String(url.searchParams.get('id') || 'default').replace(/[^a-z0-9_.-]/gi, '');
-        const key = String(url.searchParams.get('key') || url.searchParams.get('expr') || 'bubble').replace(/[^a-z0-9_-]/gi, '');
-        const customFile = path.join(ROLES_DIR, `${id}-${key}.png`);
-        if (fs.existsSync(customFile)) return sendFile(res, customFile, 'image/png');
+        const id = String(url.searchParams.get('id') || 'default');
+        const key = String(url.searchParams.get('key') || url.searchParams.get('expr') || 'bubble');
+        if (!isSafeId(id) || !isSafeId(key)) return sendJson(res, req, { ok: false, error: 'invalid id or key' }, 400);
+        const customFile = findCustomExprImage(id, key);
+        if (customFile) return sendFile(res, req, customFile);
+        // P1-7: Custom role missing expression falls back to custom role's own base image (never default StarCat!)
+        if (id !== 'default') {
+          const ownBase = findCustomRoleImage(id);
+          if (ownBase) return sendFile(res, req, ownBase);
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('expression not found');
+          return;
+        }
         const builtinFile = STARCAT_EXPR_FILES[key] || STARCAT_EXPR_FILES.bubble;
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', builtinFile), 'image/png');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', builtinFile), 'image/png');
       }
 
       if (sub === 'rua.gif') {
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'rua.gif'), 'image/gif');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'rua.gif'), 'image/gif');
       }
 
-      // 10. Bubble images (GET + upload/delete)
       if (sub === 'bubble-imgs.json') {
-        return sendJson(res, bubbleImgsPayload());
+        return sendJson(res, req, bubbleImgsPayload());
       }
 
       if (sub === 'bubble-img.png') {
         const id = String(url.searchParams.get('id') || '');
         const builtin = BUILTIN_BUBBLE_IMAGES.find((x) => x.id === id);
-        if (builtin) return sendFile(res, path.join(PACKAGE_ROOT, 'assets', builtin.file), builtin.mime);
-        const safe = id.replace(/[^a-z0-9_.-]/gi, '');
+        if (builtin) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', builtin.file), builtin.mime);
+        if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid image id' }, 400);
         for (const ext of ['gif', 'png', 'webp', 'jpg']) {
-          const p = path.join(BUBBLE_IMG_DIR, `${safe}.${ext}`);
-          if (fs.existsSync(p)) return sendFile(res, p);
+          const p = safeChildPath(BUBBLE_IMG_DIR, `${id}.${ext}`);
+          if (p && fs.existsSync(p)) return sendFile(res, req, p);
         }
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'bubble-rice.gif'), 'image/gif');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'bubble-rice.gif'), 'image/gif');
       }
 
       if (sub === 'bubble-img-upload.json' && isWrite) {
@@ -965,25 +1140,28 @@ async function startServer(opts = {}) {
         const list = readBubbleImgStore();
         if (action === 'delete') {
           const id = String(body.id || '');
+          if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid image id' }, 400);
           const next = list.filter((x) => x.id !== id);
           writeJsonAtomic(path.join(BUBBLE_IMG_DIR, 'index.json'), next);
           for (const ext of ['png', 'gif', 'webp', 'jpg']) {
-            try { fs.rmSync(path.join(BUBBLE_IMG_DIR, `${id}.${ext}`), { force: true }); } catch {}
+            const p = safeChildPath(BUBBLE_IMG_DIR, `${id}.${ext}`);
+            if (p) { try { fs.rmSync(p, { force: true }); } catch {} }
           }
-          return sendJson(res, bubbleImgsPayload());
+          return sendJson(res, req, bubbleImgsPayload());
         }
         const rawData = String(body.data || body.dataUrl || '');
         const m = /^data:image\/(png|gif|webp|jpeg);base64,([A-Za-z0-9+/=]+)$/i.exec(rawData);
-        if (!m) return sendJson(res, { ok: false, error: 'invalid image data' }, 400);
-        const format = m[1] === 'gif' ? 'gif' : 'png';
+        if (!m) return sendJson(res, req, { ok: false, error: 'invalid image data' }, 400);
+        const format = detectExtFromMime(m[1]);
         const id = `bimg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-        fs.writeFileSync(path.join(BUBBLE_IMG_DIR, `${id}.${format}`), Buffer.from(m[2], 'base64'));
+        const dst = safeChildPath(BUBBLE_IMG_DIR, `${id}.${format}`);
+        if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+        fs.writeFileSync(dst, Buffer.from(m[2], 'base64'));
         list.push({ id, name: String(body.name || '自定义图片').slice(0, 40), format, createdAt: Date.now() });
         writeJsonAtomic(path.join(BUBBLE_IMG_DIR, 'index.json'), list);
-        return sendJson(res, { ...bubbleImgsPayload(), uploadedId: id });
+        return sendJson(res, req, { ...bubbleImgsPayload(), uploadedId: id });
       }
 
-      // 11. Audio (GET + full upstream POST/PUT actions)
       if (sub === 'audio.json') {
         if (isWrite) {
           const body = await readJsonBody(req);
@@ -993,12 +1171,15 @@ async function startServer(opts = {}) {
             const name = String(body.name || '').trim().slice(0, 40) || '未命名音频';
             const audio = String(body.audio || body.dataUrl || '');
             const m = /^data:audio\/([a-z0-9+.-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(audio);
-            if (!m) return sendJson(res, { ok: false, error: 'invalid wav data' }, 400);
+            if (!m) return sendJson(res, req, { ok: false, error: 'invalid audio data' }, 400);
+            const ext = m[1].includes('mpeg') || m[1] === 'mp3' ? 'mp3' : (m[1].includes('ogg') ? 'ogg' : 'wav');
             const id = `audio_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-            fs.writeFileSync(path.join(AUDIO_DIR, `${id}.wav`), Buffer.from(m[2], 'base64'));
-            st.fragments.push({ id, name, mime: `audio/${m[1]}`, createdAt: Date.now() });
+            const dst = safeChildPath(AUDIO_DIR, `${id}.${ext}`);
+            if (!dst) return sendJson(res, req, { ok: false, error: 'invalid path' }, 400);
+            fs.writeFileSync(dst, Buffer.from(m[2], 'base64'));
+            st.fragments.push({ id, name, ext, mime: `audio/${m[1]}`, createdAt: Date.now() });
             saveAudioStore(st);
-            return sendJson(res, { ok: true, id, fragments: audioFragmentsPayload() });
+            return sendJson(res, req, { ok: true, id, fragments: audioFragmentsPayload() });
           }
           if (action === 'save-group') {
             const id = String(body.id || '');
@@ -1015,43 +1196,49 @@ async function startServer(opts = {}) {
               st.groups.push({ id: gid, name, press, release, pinnedAt: null, createdAt: Date.now() });
             }
             saveAudioStore(st);
-            return sendJson(res, { ok: true, groups: audioGroupsPayload() });
+            return sendJson(res, req, { ok: true, groups: audioGroupsPayload() });
           }
           if (action === 'delete-group') {
             const id = String(body.id || '');
-            if (PRESET_GROUPS[id]) return sendJson(res, { ok: false, error: 'cannot delete preset group' }, 400);
+            if (!isSafeId(id) || PRESET_GROUPS[id]) return sendJson(res, req, { ok: false, error: 'cannot delete preset group' }, 400);
             st.groups = st.groups.filter((g) => g.id !== id);
             saveAudioStore(st);
-            return sendJson(res, { ok: true, groups: audioGroupsPayload() });
+            return sendJson(res, req, { ok: true, groups: audioGroupsPayload() });
           }
           if (action === 'delete-fragment') {
             const id = String(body.id || '');
-            if (PRESET_FRAGMENTS[id]) return sendJson(res, { ok: false, error: 'cannot delete preset fragment' }, 400);
+            if (!isSafeId(id) || PRESET_FRAGMENTS[id]) return sendJson(res, req, { ok: false, error: 'cannot delete preset fragment' }, 400);
             st.fragments = st.fragments.filter((f) => f.id !== id);
             saveAudioStore(st);
-            try { fs.rmSync(path.join(AUDIO_DIR, `${id}.wav`), { force: true }); } catch {}
-            return sendJson(res, { ok: true, fragments: audioFragmentsPayload(), groups: audioGroupsPayload() });
+            for (const ext of ['wav', 'mp3', 'ogg']) {
+              const p = safeChildPath(AUDIO_DIR, `${id}.${ext}`);
+              if (p) { try { fs.rmSync(p, { force: true }); } catch {} }
+            }
+            return sendJson(res, req, { ok: true, fragments: audioFragmentsPayload(), groups: audioGroupsPayload() });
           }
           if (action === 'pin-group') {
             const id = String(body.id || '');
             const g = st.groups.find((x) => x.id === id);
-            if (!g) return sendJson(res, { ok: false, error: 'group not found' }, 404);
+            if (!g) return sendJson(res, req, { ok: false, error: 'group not found' }, 404);
             g.pinnedAt = body.pinned === true ? Date.now() : null;
             saveAudioStore(st);
-            return sendJson(res, { ok: true, groups: audioGroupsPayload() });
+            return sendJson(res, req, { ok: true, groups: audioGroupsPayload() });
           }
-          return sendJson(res, audioPayload());
+          return sendJson(res, req, audioPayload());
         }
-        return sendJson(res, audioPayload());
+        return sendJson(res, req, audioPayload());
       }
 
       if (sub === 'audio-fragment' || sub === 'audio-fragment.wav') {
-        const id = String(url.searchParams.get('id') || '').replace(/[^a-z0-9_.-]/gi, '');
+        const id = String(url.searchParams.get('id') || '');
+        if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid audio id' }, 400);
         const preset = PRESET_FRAGMENTS[id];
-        if (preset) return sendFile(res, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
-        const customWav = path.join(AUDIO_DIR, `${id}.wav`);
-        if (fs.existsSync(customWav)) return sendFile(res, customWav, 'audio/wav');
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
+        if (preset) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
+        for (const ext of ['wav', 'mp3', 'ogg']) {
+          const p = safeChildPath(AUDIO_DIR, `${id}.${ext}`);
+          if (p && fs.existsSync(p)) return sendFile(res, req, p);
+        }
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
       }
 
       if (sub === 'sound/press.mp3' || sub === 'sound/release.mp3') {
@@ -1059,43 +1246,44 @@ async function startServer(opts = {}) {
         const grp = audioGroupsPayload().find((g) => g.id === setId) || PRESET_GROUPS.nya;
         const fid = sub.includes('press') ? grp.press : (grp.release || grp.press);
         const preset = PRESET_FRAGMENTS[fid];
-        if (preset) return sendFile(res, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
-        const customWav = path.join(AUDIO_DIR, `${fid}.wav`);
-        if (fs.existsSync(customWav)) return sendFile(res, customWav, 'audio/wav');
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
+        if (preset) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
+        if (isSafeId(fid)) {
+          for (const ext of ['wav', 'mp3', 'ogg']) {
+            const p = safeChildPath(AUDIO_DIR, `${fid}.${ext}`);
+            if (p && fs.existsSync(p)) return sendFile(res, req, p);
+          }
+        }
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
       }
 
-      // 12. MODs & Desktop mode
       if (sub === 'mods.json') {
-        return sendJson(res, { ok: true, mods: listMods(), userModsDir: USER_MODS_DIR });
+        return sendJson(res, req, { ok: true, mods: listMods(), userModsDir: USER_MODS_DIR });
       }
       if (sub === 'mods-folder.json' && isWrite) {
         openFolderWindows(USER_MODS_DIR);
-        return sendJson(res, { ok: true, path: USER_MODS_DIR, opened: true });
+        return sendJson(res, req, { ok: true, path: USER_MODS_DIR, opened: true });
       }
       if (sub === 'desktop.json') {
-        if (!desktop) return sendJson(res, { ok: false, error: '桌面模式正在初始化，请稍后重试' }, 503);
+        if (!desktop) return sendJson(res, req, { ok: false, error: '桌面模式正在初始化，请稍后重试' }, 503);
         return await desktop.handler(req, res);
       }
 
-      // 13. Static assets & scripts
       if (sub === 'widget.js') {
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'whale-widget.js'), 'application/javascript; charset=utf-8');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'whale-widget.js'), 'application/javascript; charset=utf-8');
       }
       if (sub === 'mods.js') {
-        return sendFile(res, path.join(PACKAGE_ROOT, 'assets', 'whale-mods.js'), 'application/javascript; charset=utf-8');
+        return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'whale-mods.js'), 'application/javascript; charset=utf-8');
       }
       if (sub.startsWith('asset/')) {
         const rel = sub.slice('asset/'.length);
         if (rel.startsWith('user-mods/')) {
-          return sendFile(res, resolveSafePath(USER_MODS_DIR, rel.slice('user-mods/'.length)));
+          return sendFile(res, req, resolveSafePath(USER_MODS_DIR, rel.slice('user-mods/'.length)));
         }
-        return sendFile(res, resolveSafePath(path.join(PACKAGE_ROOT, 'assets'), rel));
+        return sendFile(res, req, resolveSafePath(path.join(PACKAGE_ROOT, 'assets'), rel));
       }
 
-      // 14. About / Update / Legacy stubs
       if (sub === 'about.json') {
-        return sendJson(res, {
+        return sendJson(res, req, {
           ok: true,
           name: PLUGIN_ID,
           displayName: '星辉猫娘额度挂件',
@@ -1108,51 +1296,74 @@ async function startServer(opts = {}) {
         });
       }
       if (sub === 'update-check.json') {
-        return sendJson(res, { ok: true, current: VERSION, latest: VERSION, hasUpdate: false });
+        return sendJson(res, req, { ok: true, current: VERSION, latest: VERSION, hasUpdate: false });
       }
       if (sub === 'api-models.json') {
-        return sendJson(res, { ok: true, models: [] });
+        return sendJson(res, req, { ok: true, models: [] });
       }
       if (sub === 'usage-records.json') {
-        return sendJson(res, { ok: true, settings: readUsageSettings(), records: [], days: [] });
+        return sendJson(res, req, { ok: true, settings: readUsageSettings(), records: [], days: [] });
       }
       if (sub === 'balance-adjustments.json') {
-        return sendJson(res, { ok: true, days: [] });
+        return sendJson(res, req, { ok: true, days: [] });
       }
 
       res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: `Unknown route: ${pathname}` }));
     } catch (err) {
-      sendJson(res, { ok: false, error: err && err.message ? err.message : String(err) }, 500);
+      sendJson(res, req, { ok: false, error: err && err.message ? err.message : String(err) }, 500);
     }
   }
 
-  // Expose internal route dispatch table for desktopSupervisor
-  const routesProxy = new Proxy({}, {
-    get(_target, prop) {
-      const routePath = `/dsh-whale/${String(prop)}`;
-      return (req, res) => {
+  // P0-2: Real Map-compatible route table for desktopSupervisor (.has() & .get())
+  function buildDesktopRoutesMap() {
+    const map = new Map();
+    const exactRoutes = [
+      '/dsh-whale/size.json', '/dsh-whale/roles.json', '/dsh-whale/image.png', '/dsh-whale/rua.gif',
+      '/dsh-whale/balance.json', '/dsh-whale/quota.json', '/dsh-whale/last-turn.json', '/dsh-whale/wait.json',
+      '/dsh-whale/about.json', '/dsh-whale/update-check.json', '/dsh-whale/usage-records.json',
+      '/dsh-whale/usage-settings.json', '/dsh-whale/api-models.json', '/dsh-whale/role-image.png',
+      '/dsh-whale/role-expr.png', '/dsh-whale/audio.json', '/dsh-whale/audio-fragment',
+      '/dsh-whale/audio-fragment.wav', '/dsh-whale/sound/press.mp3', '/dsh-whale/sound/release.mp3',
+      '/dsh-whale/bubble.json', '/dsh-whale/token-usage.json', '/dsh-whale/bubble-imgs.json',
+      '/dsh-whale/bubble-img.png', '/dsh-whale/widget.js', '/dsh-whale/mods.js', '/dsh-whale/mods.json'
+    ];
+    for (const r of exactRoutes) {
+      map.set(r, (req, res) => {
         const origUrl = req.url || '/';
         const qIdx = origUrl.indexOf('?');
-        req.url = routePath + (qIdx >= 0 ? origUrl.slice(qIdx) : '');
+        req.url = r + (qIdx >= 0 ? origUrl.slice(qIdx) : '');
         return handleRequest(req, res);
-      };
+      });
     }
-  });
+    // Asset prefix handler preserves full /dsh-whale/asset/... req.url
+    map.set('/dsh-whale/asset', (req, res) => {
+      if (!String(req.url || '').startsWith('/dsh-whale/asset')) {
+        req.url = '/dsh-whale/asset/' + String(req.url || '').replace(/^\/+/, '');
+      }
+      return handleRequest(req, res);
+    });
+    return map;
+  }
 
+  const desktopRoutes = buildDesktopRoutesMap();
   try {
     const supUrl = pathToFileURL(path.join(PACKAGE_ROOT, 'lib', 'desktop', 'supervisor.mjs')).href;
     const mod = await import(supUrl);
     if (mod && typeof mod.desktopSupervisor === 'function') {
       desktop = mod.desktopSupervisor({
         root: PACKAGE_ROOT,
-        routes: routesProxy,
+        routes: desktopRoutes,
         saveSize,
         readSize,
         placementFile: PLACEMENT_FILE,
+        // P1-1: selectRole explicitly returns boolean
         selectRole: (roleId) => {
+          if (!isSafeId(roleId)) return false;
           const st = readRoleStore();
-          if (st.roles.some((r) => r.id === roleId)) saveRoleStore(roleId, st.roles);
+          if (!st.roles.some((r) => r.id === roleId)) return false;
+          saveRoleStore(roleId, st.roles);
+          return true;
         }
       });
     }
@@ -1207,6 +1418,7 @@ async function startServer(opts = {}) {
     port: currentPort,
     url: runtimeInfo.url,
     telemetry,
+    desktopRoutes,
     shutdown
   };
 }
@@ -1222,4 +1434,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { startServer };
+module.exports = { startServer, isSafeId, safeChildPath, resolveSafePath };

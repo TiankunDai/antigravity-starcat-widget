@@ -2,16 +2,15 @@
 'use strict';
 
 /**
- * Antigravity StarCat Widget 一键安装 / 卸载 / 自检脚本
- * 用法：
- *   node setup.cjs install [--stage-only] [--resources <dir>]
- *   node setup.cjs uninstall [--stage-only] [--resources <dir>]
- *   node setup.cjs doctor [--resources <dir>]
+ * Antigravity StarCat Widget 一键安装 / 卸载 / 自检脚本 (v1.1.0)
+ * - 安装和卸载均先通过 /health 校验插件身份与 PID 再安全停止 Sidecar（修复 P1-17）
+ * - 同卷原子替换 app.asar 并自动保留干净备份（修复 P2-1）
  */
 
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 const { execFileSync, spawn } = require('node:child_process');
 const { readAsarLayout, patchAsarArchive, validateAsarCandidate } = require('./src/asar_patcher');
 
@@ -65,21 +64,65 @@ function copyDirRecursive(src, dest) {
   }
 }
 
-function stopRunningSidecar() {
-  const ptrPath = path.join(PLUGIN_DEST_DIR, 'runtime_server.json');
+function isPidAlive(pid) {
+  const n = Number(pid);
+  if (!Number.isInteger(n) || n <= 0) return false;
   try {
-    if (!fs.existsSync(ptrPath)) return;
-    const info = JSON.parse(fs.readFileSync(ptrPath, 'utf8'));
-    const pid = Number(info && info.pid);
-    if (pid > 0 && pid !== process.pid) {
-      try { process.kill(pid, 'SIGTERM'); } catch {}
-    }
-    try { fs.rmSync(ptrPath, { force: true }); } catch {}
-  } catch {}
+    process.kill(n, 0);
+    return true;
+  } catch (err) {
+    return Boolean(err && err.code === 'EPERM');
+  }
 }
 
-function installPluginFiles() {
-  stopRunningSidecar();
+function verifySidecarHealth(port, expectedPid) {
+  return new Promise((resolve) => {
+    if (!port) return resolve(false);
+    const req = http.get({ hostname: '127.0.0.1', port, path: '/health', timeout: 1000 }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        if (res.statusCode !== 200) return resolve(false);
+        try {
+          const j = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          resolve(Boolean(j && j.ok === true && j.plugin === PLUGIN_ID && Number(j.pid) === Number(expectedPid)));
+        } catch {
+          resolve(false);
+        }
+      });
+    });
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.on('error', () => resolve(false));
+  });
+}
+
+// P1-17: Verify /health identity before terminating PID, wait for exit, then clean pointer
+async function stopRunningSidecar(pluginDir = PLUGIN_DEST_DIR) {
+  const ptrPath = path.join(pluginDir, 'runtime_server.json');
+  try {
+    if (!fs.existsSync(ptrPath)) return false;
+    const info = JSON.parse(fs.readFileSync(ptrPath, 'utf8'));
+    const pid = Number(info && info.pid);
+    const port = Number(info && info.port);
+    if (pid > 0 && pid !== process.pid && port > 0) {
+      const verified = await verifySidecarHealth(port, pid);
+      if (verified) {
+        try { process.kill(pid, 'SIGTERM'); } catch {}
+        for (let i = 0; i < 20; i++) {
+          if (!isPidAlive(pid)) break;
+          await new Promise((r) => setTimeout(r, 100));
+        }
+      }
+    }
+    try { fs.rmSync(ptrPath, { force: true }); } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function installPluginFiles() {
+  await stopRunningSidecar();
   fs.mkdirSync(PLUGIN_DEST_DIR, { recursive: true });
   for (const f of ['plugin.json', 'README.md', 'LICENSE']) {
     const src = path.join(REPO_ROOT, f);
@@ -90,7 +133,6 @@ function installPluginFiles() {
     if (fs.existsSync(src)) copyDirRecursive(src, path.join(PLUGIN_DEST_DIR, d));
   }
 
-  // Resolve full node path into installed sidecar.json for reliability on Windows
   const sidecarJsonPath = path.join(PLUGIN_DEST_DIR, 'sidecars', 'starcat-widget', 'sidecar.json');
   if (fs.existsSync(sidecarJsonPath)) {
     try {
@@ -123,7 +165,6 @@ function buildPatchedAsar(resourcesDir, stripOnly = false) {
     const sourceCopy = path.join(buildDir, 'source.asar');
     fs.copyFileSync(asarPath, sourceCopy);
 
-    // Ensure at least one clean backup exists (reuse existing neko.bak / .bak if already present)
     if (!fs.existsSync(starcatBak) && !fs.existsSync(nekoBak) && !fs.existsSync(genericBak)) {
       fs.copyFileSync(asarPath, starcatBak);
     }
@@ -159,7 +200,6 @@ function buildPatchedAsar(resourcesDir, stripOnly = false) {
         ];
     validateAsarCandidate(sourceCopy, candidatePath, ['dist/main.js', 'dist/preload.js'], requiredMarkers);
 
-    // Syntax-check modified bundles with node --check
     for (const [relPath, buf] of modified.entries()) {
       const checkPath = path.join(buildDir, path.basename(relPath));
       fs.writeFileSync(checkPath, buf);
@@ -187,6 +227,7 @@ function isAntigravityRunning() {
   }
 }
 
+// P2-1: Atomic same-volume replacement with rollback protection
 function swapStagedAsar(asarPath, stagedPath, allowKill) {
   if (!fs.existsSync(stagedPath)) return { applied: false, reason: '缺少 staged asar' };
   const running = isAntigravityRunning();
@@ -194,13 +235,24 @@ function swapStagedAsar(asarPath, stagedPath, allowKill) {
     try { execFileSync('taskkill.exe', ['/f', '/im', 'Antigravity.exe', '/t'], { stdio: 'ignore', timeout: 6000 }); } catch {}
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
   }
+  const tmpNext = `${asarPath}.next.${process.pid}.${Date.now()}`;
+  const tmpPrev = `${asarPath}.prev.${process.pid}.${Date.now()}`;
   try {
     const fd = fs.openSync(asarPath, 'r+');
     fs.closeSync(fd);
-    fs.copyFileSync(stagedPath, asarPath);
-    fs.rmSync(stagedPath, { force: true });
+    fs.copyFileSync(stagedPath, tmpNext);
+    fs.renameSync(asarPath, tmpPrev);
+    try {
+      fs.renameSync(tmpNext, asarPath);
+    } catch (swapErr) {
+      try { fs.renameSync(tmpPrev, asarPath); } catch {}
+      throw swapErr;
+    }
+    try { fs.rmSync(tmpPrev, { force: true }); } catch {}
+    try { fs.rmSync(stagedPath, { force: true }); } catch {}
     return { applied: true, relaunch: Boolean(running && allowKill) };
   } catch (err) {
+    try { fs.rmSync(tmpNext, { force: true }); } catch {}
     return { applied: false, locked: true, reason: err.message, stagedPath };
   }
 }
@@ -240,7 +292,7 @@ function checkDoctor(resourcesDir) {
   return report;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const cmd = (args.find((a) => !a.startsWith('-')) || 'install').toLowerCase();
   const stageOnly = args.includes('--stage-only') || args.includes('--no-kill');
@@ -254,7 +306,7 @@ function main() {
   }
 
   if (cmd === 'install') {
-    const dest = installPluginFiles();
+    const dest = await installPluginFiles();
     console.log(`[starcat] 插件文件已同步至: ${dest}`);
     if (!resourcesDir) {
       console.error('[starcat] 未找到 Antigravity resources 目录，请通过 --resources 指定。');
@@ -288,13 +340,14 @@ function main() {
   }
 
   if (cmd === 'uninstall') {
+    await stopRunningSidecar();
     if (resourcesDir) {
       const built = buildPatchedAsar(resourcesDir, true);
       if (built.ok) {
         const swapped = stageOnly
           ? { applied: false, stagedPath: built.stagedPath }
           : swapStagedAsar(built.asarPath, built.stagedPath, true);
-        if (swapped.applied) console.log('[starcat] 已从 app.asar 安全移除星辉猫娘补丁！');
+        if (swapped.applied) console.log('[starcat] 已安全停止 Sidecar 并从 app.asar 移除星辉猫娘补丁！');
         else console.log(`[starcat] 卸载用干净 app.asar 已暂存至 ${built.stagedPath}，请关闭 Antigravity 后替换。`);
       }
     }
@@ -303,7 +356,10 @@ function main() {
 }
 
 if (require.main === module) {
-  main();
+  main().catch((err) => {
+    console.error('[starcat] error:', err);
+    process.exit(1);
+  });
 }
 
 module.exports = {
@@ -312,5 +368,6 @@ module.exports = {
   stripStarcatMarkers,
   resolveAntigravityResourcesDir,
   buildPatchedAsar,
+  stopRunningSidecar,
   checkDoctor
 };

@@ -1,8 +1,8 @@
 {
   "name": "antigravity-starcat-widget",
   "displayName": "星辉猫娘额度挂件 · Antigravity StarCat Widget",
-  "version": "1.1.0",
-  "description": "Google Antigravity 应用内右下角星辉猫娘挂件：移植小鲸鱼 QQ 弹弹交互、分栏泡泡编辑器、自定义角色编辑、多套音效及桌面模式/打字手/音频踩点 3 个官方 MOD，接入 Antigravity 周额度与 5h 额度遥测、思考/待确认/回合结束五帧表情差分、合并随机图文池与右侧边栏智能避让。",
+  "version": "1.1.1",
+  "description": "Google Antigravity 应用内右下角星辉猫娘挂件：支持 QQ 弹弹按压交互、周额度/5h 额度条形实时监控、六帧表情差分、星辉紫随机图文池、分栏泡泡编辑器、自定义角色与音效、右侧边栏智能避让及手手打字/桌面模式/律动 3 个内置 MOD。",
   "logo": "assets/logo.png",
   "author": "TiankunDai",
   "repository": "https://github.com/TiankunDai/antigravity-starcat-widget",

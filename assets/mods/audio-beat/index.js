@@ -10,14 +10,14 @@
       return node
     }
     var box=add(host,'div','','dshwv-rhythm')
-    box.style.cssText='color:#203170;font-size:12px;line-height:1.5'
+    box.style.cssText='color:#5b46b2;font-size:12px;line-height:1.5'
     var row=add(box,'label','','dshwv-menu-row')
     add(row,'span','随背景音乐律动')
     var check=add(row,'input','','dshwv-check')
     check.type='checkbox'
     var detail=add(box,'div')
     var status=add(detail,'div',desktop?'等待桌面音频':'仅在桌面模式生效')
-    status.style.cssText='font-size:11px;color:#556794;white-space:normal;overflow-wrap:anywhere'
+    status.style.cssText='font-size:11px;color:#7c5ce0;white-space:normal;overflow-wrap:anywhere'
     var handsRow=add(detail,'label','','dshwv-menu-row')
     add(handsRow,'span','律动时打字只动手手')
     var handsOnly=add(handsRow,'input','','dshwv-check')
@@ -59,7 +59,7 @@
     sync(settings)
     return {sync:sync,status:function(text,error){
       status.textContent=text
-      status.style.color=error?'#b32335':'#556794'
+      status.style.color=error?'#b32335':'#7c5ce0'
     }}
   }
   if (win.whalePet) {

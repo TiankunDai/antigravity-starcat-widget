@@ -1,12 +1,12 @@
 {
   "name": "antigravity-starcat-widget",
-  "version": "1.1.0",
-  "description": "星辉猫娘 · Google Antigravity 右下角桌面挂件：基于 DeepSeek-Balance-Whale-Widget 引擎与 Antigravity Observer 遥测注入，支持周额度/5h 额度实时监控、合并随机图文池、五帧表情差分、自定义泡泡与角色编辑、多套音效及桌面模式/打字小手/音频踩点 MOD。",
+  "version": "1.1.1",
+  "description": "星辉猫娘 · Google Antigravity 右下角桌面挂件：支持周额度/5h 额度条形实时监控、星辉紫随机图文池、六帧表情差分、自定义泡泡与角色编辑、多套音效、右侧边栏智能避让及手手打字/桌面模式/律动 3 个内置 MOD。",
   "license": "MIT",
   "author": "TiankunDai",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check setup.cjs && node --check src/asar_patcher.js && node --check src/telemetry.cjs && node --check src/merged-quotes.cjs && node --check sidecars/starcat-widget/server.cjs && node --check hud/main_bridge.js && node --check hud/preload_hud.js && node --check assets/whale-mods.js && node --check assets/whale-widget.js",
+    "check": "node --check setup.cjs && node --check tools/build-widget.cjs && node --check src/asar_patcher.js && node --check src/telemetry.cjs && node --check src/merged-quotes.cjs && node --check sidecars/starcat-widget/server.cjs && node --check hud/main_bridge.js && node --check hud/preload_hud.js && node --check assets/whale-mods.js && node --check assets/whale-widget.js && node --check assets/mods/typing-hands/index.js && node --check assets/mods/desktop-mode/index.js && node --check assets/mods/audio-beat/index.js && node --check lib/desktop/main.cjs && node --check lib/desktop/preload.cjs && node --check lib/desktop/renderer.js && node --check lib/desktop/supervisor.mjs && node --check lib/desktop/electron-runtime.mjs && node --check lib/desktop/motion.mjs && node --check lib/desktop/rhythm.mjs && node --check lib/desktop/audio-beat.js && node --check lib/desktop/beat-clock.js && node --check lib/desktop/audio-beat-worker.js && node --check lib/desktop/vendor/beat-detect.js",
     "install-hud": "node setup.cjs install",
     "uninstall-hud": "node setup.cjs uninstall",
     "doctor": "node setup.cjs doctor"

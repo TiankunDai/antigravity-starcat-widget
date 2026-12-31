@@ -2,16 +2,12 @@
 'use strict';
 
 /**
- * Antigravity StarCat Widget — Sidecar & Host Server (v1.1.0)
- * 已纳入 Kimi K3.1 Pro 复核修复：
- * - P0-2: 向 desktopSupervisor 传递真实 Map 路由表（支持 .has() / .get() 与 asset 前缀）
- * - P0-3: 持久化 turnSeq 与短期回合历史（turn-state.json）
- * - P1-1: saveSize() 返回 { ok: true, ...next }，selectRole() 返回布尔值
- * - P1-2: 严格白名单 ID 校验 + path.relative() 防目录穿越 + 本机/安全 Origin 校验（关闭通配 * CORS）
- * - P1-7: 自定义角色缺表情帧时回退自身本体或 404，绝不串回内置星辉猫娘
- * - P1-11: 断线/无周额度时 totalBalance=null，不伪装 0% 触发误报
- * - P1-12/P1-13: 强制归一化旧 usage-settings（关闭峰谷/联网校时/旧预算/DeepSeek 充值文案，补齐 ttlSet）
- * - P2-3/P2-4: 删除角色时一并清理磁盘文件；有界去重 Set；返回多条历史回合事件
+ * Antigravity StarCat Widget — Sidecar & Host Server (v1.1.1)
+ * 已纳入 Kimi K3.1 Pro 两轮复核与浏览器实测修复：
+ * - P0-1 (v1.1.1): resolveSafePath / sendFile 增加 realpathSync.native 真实路径防逃逸与普通文件校验（拦截符号链接/Junction）
+ * - P1-1 (v1.1.1): createRuntimeStore(opts) 消除模块级可变路径全局状态，支持同进程多实例完全隔离
+ * - P1-2/P1-3 (v1.1.1): usage-settings 按 starcatUsageRev 一次性非破坏逐项迁移；bubble 迁移仅删 bimg_sdqsz 图片分片，保留混合行文字
+ * - P1-5 (v1.1.1): listMods() 输出合法 file、found、enabled、needsDesktop 并规范化缺失的 name 字段；about.json 返回完整结构化信息
  */
 
 const fs = require('node:fs');
@@ -22,7 +18,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const BIND_HOST = '127.0.0.1';
 const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -39,29 +35,9 @@ function resolvePackageRoot() {
 }
 
 const PACKAGE_ROOT = resolvePackageRoot();
-const GEMINI_CONFIG_DIR = process.env.ANTIGRAVITY_CONFIG_DIR
-  ? path.resolve(process.env.ANTIGRAVITY_CONFIG_DIR)
-  : path.join(os.homedir(), '.gemini', 'config');
-const PLUGIN_DIR = process.env.STARCAT_PLUGIN_DIR
-  ? path.resolve(process.env.STARCAT_PLUGIN_DIR)
-  : path.join(GEMINI_CONFIG_DIR, 'plugins', PLUGIN_ID);
-const DATA_DIR = process.env.STARCAT_DATA_DIR
-  ? path.resolve(process.env.STARCAT_DATA_DIR)
-  : path.join(PLUGIN_DIR, 'data');
-const RUNTIME_PTR_PATH = path.join(PLUGIN_DIR, 'runtime_server.json');
 
 const { createTelemetryClient } = require(path.join(PACKAGE_ROOT, 'src', 'telemetry.cjs'));
 const { BUILTIN_BUBBLE_IMAGES, createDefaultBubbleConfig } = require(path.join(PACKAGE_ROOT, 'src', 'merged-quotes.cjs'));
-
-const ROLES_DIR = path.join(DATA_DIR, 'roles');
-const AUDIO_DIR = path.join(DATA_DIR, 'audio');
-const BUBBLE_IMG_DIR = path.join(DATA_DIR, 'bubble-imgs');
-const USER_MODS_DIR = path.join(DATA_DIR, 'mods');
-const SIZE_FILE = path.join(DATA_DIR, 'size.json');
-const BUBBLE_FILE = path.join(DATA_DIR, 'bubble.json');
-const USAGE_SETTINGS_FILE = path.join(DATA_DIR, 'usage-settings.json');
-const TURN_STATE_FILE = path.join(DATA_DIR, 'turn-state.json');
-const PLACEMENT_FILE = path.join(DATA_DIR, 'desktop-placement.json');
 
 const MIME_MAP = {
   '.js': 'application/javascript; charset=utf-8',
@@ -117,8 +93,7 @@ const PRESET_GROUPS = {
   pop: { id: 'pop', name: '泡泡1', press: 'pop_press', release: 'pop_release', preset: true },
   ciallo: { id: 'ciallo', name: 'ciallo1', press: 'ciallo', release: '', preset: true },
   pet: { id: 'pet', name: 'pet', press: 'pet_press', release: 'pet_release', preset: true },
-  wula: { id: 'wula', name: '乌拉', press: 'wula', release: '', preset: true },
-  deep: { id: 'deep', name: 'deep', press: 'deep_press', release: 'deep_release', preset: true }
+  wula: { id: 'wula', name: '乌拉', press: 'wula', release: '', preset: true }
 };
 
 const PRESET_FRAGMENTS = {
@@ -138,7 +113,6 @@ const PRESET_FRAGMENTS = {
   ask_a: { id: 'ask_a', name: '提问·默认', preset: true, mime: 'audio/wav', rel: 'ask-default.wav' },
   approve_a: { id: 'approve_a', name: '授权·默认', preset: true, mime: 'audio/wav', rel: 'approve-default.wav' },
   period_a: { id: 'period_a', name: '额度提醒·默认', preset: true, mime: 'audio/wav', rel: 'period-switch-default.wav' },
-  entry_deep: { id: 'entry_deep', name: 'Deep', preset: true, mime: 'audio/wav', rel: 'entry-deep.wav' },
   entry_snow: { id: 'entry_snow', name: '雪铃轻摇', preset: true, mime: 'audio/wav', rel: 'entry-snow.wav' },
   pop_press: { id: 'pop_press', name: '泡泡1压', preset: true, mime: 'audio/wav', rel: 'pop-press.wav' },
   pop_release: { id: 'pop_release', name: '泡泡1松', preset: true, mime: 'audio/wav', rel: 'pop-release.wav' },
@@ -147,8 +121,6 @@ const PRESET_FRAGMENTS = {
   pet_release: { id: 'pet_release', name: 'pet2', preset: true, mime: 'audio/wav', rel: 'pet-release.wav' },
   wula: { id: 'wula', name: '乌拉', preset: true, mime: 'audio/wav', rel: 'wula.wav' },
   minecraft_burp: { id: 'minecraft_burp', name: 'Minecraft-打嗝', preset: true, mime: 'audio/wav', rel: 'minecraft-burp.wav' },
-  deep_press: { id: 'deep_press', name: 'deep1', preset: true, mime: 'audio/wav', rel: 'deep-press.wav' },
-  deep_release: { id: 'deep_release', name: 'deep2', preset: true, mime: 'audio/wav', rel: 'deep-release.wav' },
   entry_ripple: { id: 'entry_ripple', name: '镜水涟漪', preset: true, mime: 'audio/wav', rel: 'entry-ripple.wav' },
   entry_sakura: { id: 'entry_sakura', name: '樱瓣旋舞', preset: true, mime: 'audio/wav', rel: 'entry-sakura.wav' },
   entry_maple: { id: 'entry_maple', name: '枫叶旋舞', preset: true, mime: 'audio/wav', rel: 'entry-maple.wav' },
@@ -196,7 +168,18 @@ function resolveSafePath(baseDir, relPath) {
   const full = path.resolve(base, clean);
   const rel = path.relative(base, full);
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return '';
-  return full;
+  try {
+    if (!fs.existsSync(base) || !fs.existsSync(full)) return '';
+    const realBase = typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native(base) : fs.realpathSync(base);
+    const realFull = typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native(full) : fs.realpathSync(full);
+    const realRel = path.relative(realBase, realFull);
+    if (!realRel || realRel.startsWith('..') || path.isAbsolute(realRel)) return '';
+    const st = fs.statSync(realFull);
+    if (!st.isFile()) return '';
+    return realFull;
+  } catch {
+    return '';
+  }
 }
 
 function isAllowedOrigin(origin) {
@@ -269,369 +252,560 @@ function addBounded(set, key, max = 500) {
   }
 }
 
-/* ============================== size.json ============================== */
+/* ============================== Per-instance Runtime Store (P1-1) ============================== */
 
-function normalizeSize(raw) {
-  const s = deepMerge(SIZE_DEFAULTS, isObj(raw) ? raw : {});
-  s.scale = Number.isFinite(Number(s.scale)) ? Math.max(0.25, Math.min(3, Number(s.scale))) : 1;
-  s.vol = Number.isFinite(Number(s.vol)) ? Math.max(0, Math.min(1, Number(s.vol))) : 0.18;
-  s.opacity = Number.isFinite(Number(s.opacity)) ? Math.max(0.2, Math.min(1, Number(s.opacity))) : 1;
-  s.lowWeeklyThreshold = Number.isFinite(Number(s.lowWeeklyThreshold)) ? Math.max(1, Math.min(80, Math.round(Number(s.lowWeeklyThreshold)))) : 20;
-  s.turnCostCloseMs = Number.isFinite(Number(s.turnCostCloseMs)) ? Math.max(0, Math.round(Number(s.turnCostCloseMs))) : 10000;
-  s.durationDefaultMs = Number.isFinite(Number(s.durationDefaultMs)) ? Math.max(0, Math.round(Number(s.durationDefaultMs))) : 6000;
-  s.avoidSidePane = s.avoidSidePane !== false;
-  s.lowWeeklyAlertOn = s.lowWeeklyAlertOn !== false;
-  s.reviewAlertOn = s.reviewAlertOn !== false;
-  s.reviewAlertSoundOn = s.reviewAlertSoundOn !== false;
-  if (!isObj(s.mods)) s.mods = { enabled: { ...SIZE_DEFAULTS.mods.enabled }, settings: {} };
-  s.mods.enabled = { ...SIZE_DEFAULTS.mods.enabled, ...(isObj(s.mods.enabled) ? s.mods.enabled : {}) };
-  if (!isObj(s.mods.settings)) s.mods.settings = {};
-  return s;
-}
-
-function readSize() {
-  return normalizeSize(readJson(SIZE_FILE, {}));
-}
-
-// Returns { ok: true, ...next } so desktopSupervisor's `if (!result.ok)` contract is satisfied (P1-1)
-function saveSize(patch) {
-  const next = normalizeSize(deepMerge(readSize(), isObj(patch) ? patch : {}));
-  writeJsonAtomic(SIZE_FILE, next);
-  return { ok: true, ...next };
-}
-
-/* ============================== bubble.json ============================== */
-
-function readBubble() {
-  const saved = readJson(BUBBLE_FILE, null);
-  if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
-    if ((Number(saved.starcatRev) || 0) < 4 && !saved.userEdited) {
-      const upgraded = createDefaultBubbleConfig();
-      try { writeJsonAtomic(BUBBLE_FILE, upgraded); } catch {}
-      return upgraded;
-    }
-    return saved;
-  }
-  return createDefaultBubbleConfig();
-}
-
-function saveBubble(body) {
-  if (body && body.reset) {
-    const def = createDefaultBubbleConfig();
-    writeJsonAtomic(BUBBLE_FILE, def);
-    return def;
-  }
-  const wrapped = isObj(body) && isObj(body.config) && body.items === undefined && body.lib === undefined;
-  const payload = wrapped ? body.config : (isObj(body) ? body : {});
-  const cur = readBubble();
-  const next = deepMerge(cur, payload);
-  next.v = 2;
-  next.starcatRev = 4;
-  next.userEdited = true;
-  if (Array.isArray(payload.items)) next.items = payload.items;
-  else if (!Array.isArray(next.items)) next.items = cur.items;
-  if (Array.isArray(payload.lib)) next.lib = payload.lib;
-  else if (!Array.isArray(next.lib)) next.lib = cur.lib || [];
-  writeJsonAtomic(BUBBLE_FILE, next);
-  return next;
-}
-
-/* ============================== usage-settings.json ============================== */
-
-function defaultUsageSettings() {
-  const sz = readSize();
+function resolveRuntimePaths(opts = {}) {
+  const cfgDir = process.env.ANTIGRAVITY_CONFIG_DIR
+    ? path.resolve(process.env.ANTIGRAVITY_CONFIG_DIR)
+    : path.join(os.homedir(), '.gemini', 'config');
+  const PLUGIN_DIR = opts.pluginDir
+    ? path.resolve(opts.pluginDir)
+    : (process.env.STARCAT_PLUGIN_DIR ? path.resolve(process.env.STARCAT_PLUGIN_DIR) : path.join(cfgDir, 'plugins', PLUGIN_ID));
+  const DATA_DIR = opts.dataDir
+    ? path.resolve(opts.dataDir)
+    : (process.env.STARCAT_DATA_DIR ? path.resolve(process.env.STARCAT_DATA_DIR) : path.join(PLUGIN_DIR, 'data'));
   return {
-    taskEnd: { on: true, sel: 'frag:cost_a' },
-    subagent: { mute: true },
-    networkClock: false,
-    clockProbe: false,
-    autoRefreshTip: false,
-    wait: { charClose: true },
-    events: {
-      press: { vol: 0.18 },
-      turnCost: { on: true, vol: 0.18, volSet: false, bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 10 },
-      question: { on: true, vol: 0.22, soundOn: true, sel: 'frag:ask_a', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 },
-      approval: { on: true, vol: 0.25, soundOn: true, sel: 'frag:review_alert', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 }
-    },
-    alert: {
-      on: sz.lowWeeklyAlertOn !== false,
-      below: sz.lowWeeklyThreshold || 20,
-      currency: '%',
-      msg: '周额度预警：当前周剩余已低于 {below}%',
-      lines: [
-        { type: 'text', text: '老大~ 你的 Antigravity 周额度', size: 5, bold: true },
-        { type: 'text', text: '已低于 {below}% 啦~', size: 5, bold: true, rgb: 'rouge', row: 2 },
-        { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 }
-      ],
-      autoClose: true,
-      ttlSet: true,
-      ttlSec: 6
-    },
-    budget: {
-      on: false,
-      amount: 100,
-      currency: '%',
-      msg: '提示',
-      lines: [],
-      autoClose: true,
-      ttlSec: 6
-    },
-    turnCost: {
-      frameId: '',
-      lines: [
-        { type: 'text', text: '本轮已完成 · 额度状态', size: 7, bold: true, rgb: 'galaxy' },
-        { type: 'balance', view: 'bar', size: 10, bold: true, color: '#6247b8', tpl: '✦ 周额度' },
-        { type: 'today', view: 'text', size: 4, color: '#7c5ce0', tpl: '5h {five_h_pct}% · 本轮周{turn_weekly}' }
-      ]
-    },
-    periodTip: {
+    PLUGIN_DIR,
+    DATA_DIR,
+    RUNTIME_PTR_PATH: path.join(PLUGIN_DIR, 'runtime_server.json'),
+    ROLES_DIR: path.join(DATA_DIR, 'roles'),
+    AUDIO_DIR: path.join(DATA_DIR, 'audio'),
+    BUBBLE_IMG_DIR: path.join(DATA_DIR, 'bubble-imgs'),
+    USER_MODS_DIR: path.join(DATA_DIR, 'mods'),
+    SIZE_FILE: path.join(DATA_DIR, 'size.json'),
+    BUBBLE_FILE: path.join(DATA_DIR, 'bubble.json'),
+    USAGE_SETTINGS_FILE: path.join(DATA_DIR, 'usage-settings.json'),
+    TURN_STATE_FILE: path.join(DATA_DIR, 'turn-state.json'),
+    PLACEMENT_FILE: path.join(DATA_DIR, 'desktop-placement.json')
+  };
+}
+
+function createRuntimeStore(opts = {}) {
+  const paths = resolveRuntimePaths(opts);
+  const {
+    ROLES_DIR,
+    AUDIO_DIR,
+    BUBBLE_IMG_DIR,
+    USER_MODS_DIR,
+    SIZE_FILE,
+    BUBBLE_FILE,
+    USAGE_SETTINGS_FILE
+  } = paths;
+
+  /* ============================== size.json ============================== */
+
+  function normalizeSize(raw) {
+    const cleanRaw = isObj(raw) ? { ...raw } : {};
+    delete cleanRaw.ok;
+    delete cleanRaw.version;
+    delete cleanRaw.versionLabel;
+    const s = deepMerge(SIZE_DEFAULTS, cleanRaw);
+    if (s.soundSet === 'deep') s.soundSet = 'nya';
+    s.scale = Number.isFinite(Number(s.scale)) ? Math.max(0.25, Math.min(3, Number(s.scale))) : 1;
+    s.vol = Number.isFinite(Number(s.vol)) ? Math.max(0, Math.min(1, Number(s.vol))) : 0.18;
+    s.opacity = Number.isFinite(Number(s.opacity)) ? Math.max(0.2, Math.min(1, Number(s.opacity))) : 1;
+    s.lowWeeklyThreshold = Number.isFinite(Number(s.lowWeeklyThreshold)) ? Math.max(1, Math.min(80, Math.round(Number(s.lowWeeklyThreshold)))) : 20;
+    s.turnCostCloseMs = Number.isFinite(Number(s.turnCostCloseMs)) ? Math.max(0, Math.round(Number(s.turnCostCloseMs))) : 10000;
+    s.durationDefaultMs = Number.isFinite(Number(s.durationDefaultMs)) ? Math.max(0, Math.round(Number(s.durationDefaultMs))) : 6000;
+    s.avoidSidePane = s.avoidSidePane !== false;
+    s.lowWeeklyAlertOn = s.lowWeeklyAlertOn !== false;
+    s.reviewAlertOn = s.reviewAlertOn !== false;
+    s.reviewAlertSoundOn = s.reviewAlertSoundOn !== false;
+    if (!isObj(s.mods)) s.mods = { enabled: { ...SIZE_DEFAULTS.mods.enabled }, settings: {} };
+    s.mods.enabled = { ...SIZE_DEFAULTS.mods.enabled, ...(isObj(s.mods.enabled) ? s.mods.enabled : {}) };
+    if (!isObj(s.mods.settings)) s.mods.settings = {};
+    delete s.ok;
+    delete s.version;
+    delete s.versionLabel;
+    return s;
+  }
+
+  function readSize() {
+    return normalizeSize(readJson(SIZE_FILE, {}));
+  }
+
+  // Returns { ok: true, ...next } so desktopSupervisor's `if (!result.ok)` contract is satisfied
+  function saveSize(patch) {
+    const next = normalizeSize(deepMerge(readSize(), isObj(patch) ? patch : {}));
+    writeJsonAtomic(SIZE_FILE, next);
+    return { ok: true, ...next };
+  }
+
+  /* ============================== bubble.json ============================== */
+
+  function migrateBubbleConfig(saved) {
+    let dirty = false;
+    if ((Number(saved.starcatRev) || 0) < 6) {
+      if (!saved.userEdited) {
+        return { cfg: createDefaultBubbleConfig(), dirty: true };
+      }
+      for (const item of saved.items) {
+        if (!item || !Array.isArray(item.modules)) continue;
+        for (const m of item.modules) {
+          if (!m || typeof m !== 'object') continue;
+          if (m.type === 'balance' && m.view !== 'text' && (m.tpl === '周额度 {weekly_pct}%' || m.tpl === '周剩余 {weekly_pct}%' || m.tpl === '✦ 周额度')) {
+            m.tpl = '周额度';
+            m.size = 8;
+            dirty = true;
+          }
+          if (m.type === 'today' && m.view !== 'text' && (m.tpl === '5h {five_h_pct}% · {five_h_reset}' || m.tpl === '5h {five_h_pct}% · 本轮周{turn_weekly}')) {
+            m.tpl = '5h 额度';
+            m.size = 7;
+            dirty = true;
+          }
+          // P1-3: Strip only the removed bimg_sdqsz image part; preserve mixed lines that still hold user text/images
+          if (m.type === 'random' && Array.isArray(m.lines)) {
+            const nextLines = [];
+            for (const ln of m.lines) {
+              if (!ln || !Array.isArray(ln.parts)) {
+                nextLines.push(ln);
+                continue;
+              }
+              const hadRemoved = ln.parts.some((p) => p && p.imgId === 'bimg_sdqsz');
+              if (!hadRemoved) {
+                nextLines.push(ln);
+                continue;
+              }
+              dirty = true;
+              const filteredParts = ln.parts.filter((p) => !(p && p.imgId === 'bimg_sdqsz'));
+              const hasVisibleContent = filteredParts.some((p) => p && p.type !== 'break' && (p.type !== 'text' || String(p.t || '').length > 0));
+              if (hasVisibleContent) {
+                nextLines.push({ ...ln, parts: filteredParts });
+              }
+            }
+            m.lines = nextLines;
+          }
+        }
+      }
+      saved.starcatRev = 6;
+      dirty = true;
+    }
+    return { cfg: saved, dirty };
+  }
+
+  function readBubble() {
+    const saved = readJson(BUBBLE_FILE, null);
+    if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+      const { cfg, dirty } = migrateBubbleConfig(saved);
+      if (dirty) {
+        try { writeJsonAtomic(BUBBLE_FILE, cfg); } catch {}
+      }
+      return cfg;
+    }
+    return createDefaultBubbleConfig();
+  }
+
+  function saveBubble(body) {
+    if (body && body.reset) {
+      const def = createDefaultBubbleConfig();
+      writeJsonAtomic(BUBBLE_FILE, def);
+      return def;
+    }
+    const wrapped = isObj(body) && isObj(body.config) && body.items === undefined && body.lib === undefined;
+    const payload = wrapped ? body.config : (isObj(body) ? body : {});
+    const cur = readBubble();
+    const next = deepMerge(cur, payload);
+    next.v = 2;
+    next.starcatRev = 6;
+    next.userEdited = true;
+    if (Array.isArray(payload.items)) next.items = payload.items;
+    else if (!Array.isArray(next.items)) next.items = cur.items;
+    if (Array.isArray(payload.lib)) next.lib = payload.lib;
+    else if (!Array.isArray(next.lib)) next.lib = cur.lib || [];
+    writeJsonAtomic(BUBBLE_FILE, next);
+    return next;
+  }
+
+  /* ============================== usage-settings.json ============================== */
+
+  function defaultUsageSettings() {
+    const sz = readSize();
+    return {
+      starcatUsageRev: 2,
+      taskEnd: { on: true, sel: 'frag:cost_a' },
+      subagent: { mute: true },
+      networkClock: false,
+      clockProbe: false,
+      autoRefreshTip: false,
+      wait: { charClose: true },
+      events: {
+        press: { vol: 0.18 },
+        turnCost: { on: true, vol: 0.18, volSet: false, bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 10 },
+        question: { on: true, vol: 0.22, soundOn: true, sel: 'frag:ask_a', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 },
+        approval: { on: true, vol: 0.25, soundOn: true, sel: 'frag:review_alert', bubbleOn: true, autoClose: true, ttlSet: true, ttlSec: 6 }
+      },
+      alert: {
+        on: sz.lowWeeklyAlertOn !== false,
+        below: sz.lowWeeklyThreshold || 20,
+        currency: '%',
+        msg: '周额度预警：当前周剩余已低于 {below}%',
+        lines: [
+          { type: 'text', text: '老大~ 你的 Antigravity 周额度', size: 5, bold: true },
+          { type: 'text', text: '已低于 {below}% 啦~', size: 5, bold: true, rgb: 'rouge', row: 2 },
+          { type: 'image', imgId: 'bimg_money1', size: 6, imgScale: 0.4 }
+        ],
+        autoClose: true,
+        ttlSet: true,
+        ttlSec: 6
+      },
+      budget: {
+        on: false,
+        amount: 100,
+        currency: '%',
+        msg: '提示',
+        lines: [],
+        autoClose: true,
+        ttlSec: 6
+      },
+      turnCost: {
+        frameId: '',
+        lines: [
+          { type: 'text', text: '✦ 本轮已完成', size: 5, bold: true, rgb: 'galaxy' },
+          { type: 'balance', view: 'bar', size: 8, bold: true, color: '#6247b8', tpl: '周额度' },
+          { type: 'today', view: 'bar', size: 7, color: '#7c5ce0', tpl: '5h 额度' }
+        ]
+      },
+      periodTip: {
+        on: false,
+        systemNotify: false,
+        switch: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, autoClose: true, ttlSec: 8, lines: [] },
+        advance: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, minutes: [10, 5, 3, 1], autoClose: true, ttlSec: 8, lines: [] },
+        open: { on: false, autoClose: true, ttlSec: 8, lines: [] }
+      }
+    };
+  }
+
+  function normalizeUsageSettings(raw, optsNorm = {}) {
+    const def = defaultUsageSettings();
+    const hasRaw = isObj(raw) && Object.keys(raw).length > 0;
+    const rawRev = hasRaw ? (Number(raw.starcatUsageRev) || 0) : 2;
+    const s = deepMerge(def, isObj(raw) ? raw : {});
+    let migrated = false;
+    // Force disable obsolete DeepSeek/DSH features so legacy files never misfire
+    s.networkClock = false;
+    s.clockProbe = false;
+    s.autoRefreshTip = false;
+    s.budget = { ...def.budget, on: false };
+    s.periodTip = {
+      ...def.periodTip,
       on: false,
       systemNotify: false,
-      switch: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, autoClose: true, ttlSec: 8, lines: [] },
-      advance: { on: false, soundOn: false, sel: 'frag:period_a', vol: 0.2, minutes: [10, 5, 3, 1], autoClose: true, ttlSec: 8, lines: [] },
-      open: { on: false, autoClose: true, ttlSec: 8, lines: [] }
-    }
-  };
-}
-
-function normalizeUsageSettings(raw) {
-  const def = defaultUsageSettings();
-  const s = deepMerge(def, isObj(raw) ? raw : {});
-  // P1-12: Force disable obsolete DeepSeek/DSH features so legacy files never misfire
-  s.networkClock = false;
-  s.clockProbe = false;
-  s.autoRefreshTip = false;
-  s.budget = { ...def.budget, on: false };
-  s.periodTip = {
-    ...def.periodTip,
-    on: false,
-    systemNotify: false,
-    switch: { ...def.periodTip.switch, on: false },
-    advance: { ...def.periodTip.advance, on: false },
-    open: { ...def.periodTip.open, on: false }
-  };
-  if (s.alert) {
-    s.alert.currency = '%';
-    const rawAlertStr = JSON.stringify(s.alert.lines || []);
-    if (/platform\.deepseek\.com|DS余额|DS 余额/i.test(rawAlertStr)) {
-      s.alert.lines = def.alert.lines;
-    }
-  }
-  if (s.events) {
-    for (const k of ['question', 'approval', 'turnCost']) {
-      if (s.events[k] && s.events[k].autoClose === true && s.events[k].ttlSec > 0) {
-        s.events[k].ttlSet = true;
-      }
-    }
-  }
-  return s;
-}
-
-function readUsageSettings() {
-  return normalizeUsageSettings(readJson(USAGE_SETTINGS_FILE, {}));
-}
-
-function writeUsageSettings(patch) {
-  const cur = readUsageSettings();
-  const next = normalizeUsageSettings(deepMerge(cur, isObj(patch) ? patch : {}));
-  writeJsonAtomic(USAGE_SETTINGS_FILE, next);
-  // Keep lowWeeklyThreshold / lowWeeklyAlertOn in sync with alert config (P1-13)
-  if (patch && patch.alert) {
-    const szPatch = {};
-    if (typeof next.alert.on === 'boolean') szPatch.lowWeeklyAlertOn = next.alert.on;
-    if (Number.isFinite(Number(next.alert.below))) szPatch.lowWeeklyThreshold = Math.round(Number(next.alert.below));
-    if (Object.keys(szPatch).length) saveSize(szPatch);
-  }
-  return { ok: true, settings: next, clock: localClockStatus() };
-}
-
-/* ============================== roles.json ============================== */
-
-function builtinStarCatRole() {
-  return {
-    id: 'default',
-    name: '星辉猫娘',
-    format: 'png',
-    pinnedAt: 1,
-    createdAt: 0,
-    expressionLayer: 'both',
-    particleDensity: 3,
-    particleCount: 10,
-    expressionsOn: true,
-    expressions: {
-      bubble: { on: true, emojis: [], has: true },
-      eat: { on: true, emojis: [], has: true },
-      xd: { on: true, emojis: [], has: true },
-      grin: { on: true, emojis: [], has: true },
-      wait: { on: true, emojis: [], has: true },
-      question: { on: true, emojis: [], has: true },
-      approval: { on: true, emojis: [], has: true },
-      cost: { on: true, emojis: [], has: true },
-      turnEnd: { on: true, emojis: [], has: true }
-    },
-    frameId: '',
-    bx: -416,
-    by: -416,
-    bubbleScale: 100,
-    audioOn: false,
-    qBounce: { mode: 'classic', level: 10 },
-    entry: { effect: 'snow', soundOn: true, sound: 'frag:entry_snow', vol: 0.15 },
-    collisionBox: { enabled: true, left: 4, right: 4, top: 8, bottom: 0 }
-  };
-}
-
-function readRoleStore() {
-  const idx = readJson(path.join(ROLES_DIR, 'roles.json'), { active: 'default', items: [] });
-  const items = Array.isArray(idx.items) ? idx.items : [];
-  const defaultMeta = items.find((r) => r && r.id === 'default');
-  const mergedDefault = defaultMeta ? deepMerge(builtinStarCatRole(), defaultMeta) : builtinStarCatRole();
-  const customs = items.filter((r) => r && isSafeId(r.id) && r.id !== 'default');
-  const all = [mergedDefault, ...customs];
-  const rawActive = idx.active || idx.selected || 'default';
-  const active = all.some((r) => r.id === rawActive) ? rawActive : 'default';
-  return { active, roles: all };
-}
-
-function saveRoleStore(active, roles) {
-  writeJsonAtomic(path.join(ROLES_DIR, 'roles.json'), { active, selected: active, items: roles });
-}
-
-function findCustomRoleImage(roleId) {
-  if (!isSafeId(roleId) || roleId === 'default') return '';
-  for (const ext of ['png', 'gif', 'webp', 'jpg']) {
-    const p = safeChildPath(ROLES_DIR, `${roleId}.${ext}`);
-    if (p && fs.existsSync(p)) return p;
-  }
-  return '';
-}
-
-function findCustomExprImage(roleId, key) {
-  if (!isSafeId(roleId) || !isSafeId(key)) return '';
-  for (const ext of ['png', 'gif', 'webp', 'jpg']) {
-    const p = safeChildPath(ROLES_DIR, `${roleId}-${key}.${ext}`);
-    if (p && fs.existsSync(p)) return p;
-  }
-  return '';
-}
-
-function roleExprExists(roleId, key) {
-  if (findCustomExprImage(roleId, key)) return true;
-  if (roleId === 'default' && STARCAT_EXPR_FILES[key]) return true;
-  return false;
-}
-
-function rolesPayload() {
-  const { active, roles } = readRoleStore();
-  const mapped = roles.map((r) => {
-    const expressions = {};
-    const exprUrls = {};
-    const rawExpr = isObj(r.expressions) ? r.expressions : {};
-    for (const k of Object.keys(rawExpr)) {
-      if (!isSafeId(k)) continue;
-      const rec = isObj(rawExpr[k]) ? rawExpr[k] : {};
-      const has = roleExprExists(r.id, k);
-      expressions[k] = { on: rec.on !== false, emojis: Array.isArray(rec.emojis) ? rec.emojis : [], has };
-      if (has) {
-        exprUrls[k] = `/dsh-whale/role-expr.png?id=${encodeURIComponent(r.id)}&key=${encodeURIComponent(k)}`;
-      }
-    }
-    return {
-      ...r,
-      builtin: r.id === 'default',
-      url: r.id === 'default' ? '/dsh-whale/image.png' : `/dsh-whale/role-image.png?id=${encodeURIComponent(r.id)}`,
-      pinned: Boolean(r.pinnedAt && r.pinnedAt > 0),
-      pinnedAt: r.pinnedAt || null,
-      expressions,
-      exprUrls
+      switch: { ...def.periodTip.switch, on: false },
+      advance: { ...def.periodTip.advance, on: false },
+      open: { ...def.periodTip.open, on: false }
     };
-  });
-  return { ok: true, active, selected: active, roles: mapped };
-}
-
-/* ============================== audio.json ============================== */
-
-function readAudioStore() {
-  const idx = readJson(path.join(AUDIO_DIR, 'audio.json'), { groups: [], fragments: [] });
-  return {
-    groups: Array.isArray(idx.groups) ? idx.groups : [],
-    fragments: Array.isArray(idx.fragments) ? idx.fragments : []
-  };
-}
-
-function saveAudioStore(store) {
-  writeJsonAtomic(path.join(AUDIO_DIR, 'audio.json'), store);
-}
-
-function audioGroupsPayload() {
-  const st = readAudioStore();
-  return [...Object.values(PRESET_GROUPS), ...st.groups];
-}
-
-function audioFragmentsPayload() {
-  const st = readAudioStore();
-  return [
-    ...Object.values(PRESET_FRAGMENTS).map(({ rel, ...rest }) => rest),
-    ...st.fragments.map((f) => ({ ...f, preset: false, mime: f.mime || 'audio/wav' }))
-  ];
-}
-
-function audioPayload() {
-  return { ok: true, groups: audioGroupsPayload(), fragments: audioFragmentsPayload() };
-}
-
-/* ============================== bubble-imgs.json ============================== */
-
-function readBubbleImgStore() {
-  const arr = readJson(path.join(BUBBLE_IMG_DIR, 'index.json'), []);
-  return Array.isArray(arr) ? arr : [];
-}
-
-function bubbleImgsPayload() {
-  const builtins = BUILTIN_BUBBLE_IMAGES.map((d) => ({
-    id: d.id,
-    name: d.name,
-    format: 'gif',
-    url: `/dsh-whale/bubble-img.png?id=${encodeURIComponent(d.id)}`,
-    createdAt: null,
-    builtin: true
-  }));
-  const customs = readBubbleImgStore().map((im) => ({
-    id: im.id,
-    name: String(im.name || im.id),
-    format: im.format === 'gif' ? 'gif' : 'png',
-    url: `/dsh-whale/bubble-img.png?id=${encodeURIComponent(im.id)}`,
-    createdAt: im.createdAt || null,
-    builtin: false
-  }));
-  return { ok: true, images: builtins.concat(customs) };
-}
-
-/* ============================== mods.json ============================== */
-
-function listMods() {
-  const result = [];
-  const seen = new Set();
-  const scanDir = (dir, source) => {
-    if (!fs.existsSync(dir)) return;
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!ent.isDirectory() || !isSafeId(ent.name)) continue;
-      const manifestPath = path.join(dir, ent.name, 'mod.json');
-      const entryPath = path.join(dir, ent.name, 'index.js');
-      if (!fs.existsSync(manifestPath) || !fs.existsSync(entryPath)) continue;
-      const manifest = readJson(manifestPath, null);
-      if (!manifest || !manifest.id || seen.has(manifest.id)) continue;
-      seen.add(manifest.id);
-      result.push({
-        ...manifest,
-        source,
-        entryUrl: source === 'builtin' ? `asset/mods/${ent.name}/index.js` : `asset/user-mods/${ent.name}/index.js`
-      });
+    if (s.alert) {
+      s.alert.currency = '%';
+      const rawAlertStr = JSON.stringify(s.alert.lines || []);
+      if (/platform\.deepseek\.com|DS余额|DS 余额/i.test(rawAlertStr)) {
+        s.alert.lines = def.alert.lines;
+        migrated = true;
+      }
     }
+    // P1-2: One-time non-destructive module-level migration for legacy turnCost.lines (rev < 2)
+    if (rawRev < 2) {
+      if (s.turnCost && Array.isArray(s.turnCost.lines)) {
+        s.turnCost.lines = s.turnCost.lines.map((ln) => {
+          if (!isObj(ln)) return ln;
+          if (ln.type === 'text' && ln.text === '本轮已完成 · 额度状态') {
+            return { ...ln, text: '✦ 本轮已完成', size: 5 };
+          }
+          if (ln.type === 'balance' && (ln.tpl === '周剩余 {weekly_pct}%' || ln.tpl === '✦ 周额度')) {
+            return { ...ln, view: 'bar', size: 8, color: ln.color || '#6247b8', tpl: '周额度' };
+          }
+          if (ln.type === 'today' && ln.tpl === '5h {five_h_pct}% · 本轮周{turn_weekly}') {
+            return { ...ln, view: 'bar', size: 7, color: '#7c5ce0', tpl: '5h 额度' };
+          }
+          return ln;
+        });
+      }
+      migrated = true;
+    }
+    s.starcatUsageRev = 2;
+    if (s.events) {
+      for (const k of ['question', 'approval', 'turnCost']) {
+        if (s.events[k] && s.events[k].autoClose === true && s.events[k].ttlSec > 0) {
+          s.events[k].ttlSet = true;
+        }
+      }
+    }
+    if (optsNorm.persistIfMigrated && migrated && fs.existsSync(USAGE_SETTINGS_FILE)) {
+      try { writeJsonAtomic(USAGE_SETTINGS_FILE, s); } catch {}
+    }
+    return s;
+  }
+
+  function readUsageSettings() {
+    return normalizeUsageSettings(readJson(USAGE_SETTINGS_FILE, {}), { persistIfMigrated: true });
+  }
+
+  function writeUsageSettings(patch) {
+    const cur = readUsageSettings();
+    const merged = deepMerge(cur, isObj(patch) ? patch : {});
+    merged.starcatUsageRev = 2;
+    const next = normalizeUsageSettings(merged);
+    writeJsonAtomic(USAGE_SETTINGS_FILE, next);
+    // Keep lowWeeklyThreshold / lowWeeklyAlertOn in sync with alert config
+    if (patch && patch.alert) {
+      const szPatch = {};
+      if (typeof next.alert.on === 'boolean') szPatch.lowWeeklyAlertOn = next.alert.on;
+      if (Number.isFinite(Number(next.alert.below))) szPatch.lowWeeklyThreshold = Math.round(Number(next.alert.below));
+      if (Object.keys(szPatch).length) saveSize(szPatch);
+    }
+    return { ok: true, settings: next, clock: localClockStatus() };
+  }
+
+  /* ============================== roles.json ============================== */
+
+  function builtinStarCatRole() {
+    return {
+      id: 'default',
+      name: '星辉猫娘',
+      format: 'png',
+      pinnedAt: 1,
+      createdAt: 0,
+      expressionLayer: 'both',
+      particleDensity: 3,
+      particleCount: 10,
+      expressionsOn: true,
+      expressions: {
+        bubble: { on: true, emojis: [], has: true },
+        eat: { on: true, emojis: [], has: true },
+        xd: { on: true, emojis: [], has: true },
+        grin: { on: true, emojis: [], has: true },
+        wait: { on: true, emojis: [], has: true },
+        question: { on: true, emojis: [], has: true },
+        approval: { on: true, emojis: [], has: true },
+        cost: { on: true, emojis: [], has: true },
+        turnEnd: { on: true, emojis: [], has: true }
+      },
+      frameId: '',
+      bx: -416,
+      by: -416,
+      bubbleScale: 100,
+      audioOn: false,
+      qBounce: { mode: 'classic', level: 10 },
+      entry: { effect: 'snow', soundOn: true, sound: 'frag:entry_snow', vol: 0.15 },
+      collisionBox: { enabled: true, left: 4, right: 4, top: 8, bottom: 0 }
+    };
+  }
+
+  function readRoleStore() {
+    const idx = readJson(path.join(ROLES_DIR, 'roles.json'), { active: 'default', items: [] });
+    const items = Array.isArray(idx.items) ? idx.items : [];
+    const defaultMeta = items.find((r) => r && r.id === 'default');
+    const mergedDefault = defaultMeta ? deepMerge(builtinStarCatRole(), defaultMeta) : builtinStarCatRole();
+    const customs = items.filter((r) => r && isSafeId(r.id) && r.id !== 'default');
+    const all = [mergedDefault, ...customs];
+    const rawActive = idx.active || idx.selected || 'default';
+    const active = all.some((r) => r.id === rawActive) ? rawActive : 'default';
+    return { active, roles: all };
+  }
+
+  function saveRoleStore(active, roles) {
+    writeJsonAtomic(path.join(ROLES_DIR, 'roles.json'), { active, selected: active, items: roles });
+  }
+
+  function findCustomRoleImage(roleId) {
+    if (!isSafeId(roleId) || roleId === 'default') return '';
+    for (const ext of ['png', 'gif', 'webp', 'jpg']) {
+      const p = resolveSafePath(ROLES_DIR, `${roleId}.${ext}`);
+      if (p) return p;
+    }
+    return '';
+  }
+
+  function findCustomExprImage(roleId, key) {
+    if (!isSafeId(roleId) || !isSafeId(key)) return '';
+    for (const ext of ['png', 'gif', 'webp', 'jpg']) {
+      const p = resolveSafePath(ROLES_DIR, `${roleId}-${key}.${ext}`);
+      if (p) return p;
+    }
+    return '';
+  }
+
+  function roleExprExists(roleId, key) {
+    if (findCustomExprImage(roleId, key)) return true;
+    if (roleId === 'default' && STARCAT_EXPR_FILES[key]) return true;
+    return false;
+  }
+
+  function rolesPayload() {
+    const { active, roles } = readRoleStore();
+    const mapped = roles.map((r) => {
+      const expressions = {};
+      const exprUrls = {};
+      const rawExpr = isObj(r.expressions) ? r.expressions : {};
+      for (const k of Object.keys(rawExpr)) {
+        if (!isSafeId(k)) continue;
+        const rec = isObj(rawExpr[k]) ? rawExpr[k] : {};
+        const has = roleExprExists(r.id, k);
+        expressions[k] = { on: rec.on !== false, emojis: Array.isArray(rec.emojis) ? rec.emojis : [], has };
+        if (has) {
+          exprUrls[k] = `/dsh-whale/role-expr.png?id=${encodeURIComponent(r.id)}&key=${encodeURIComponent(k)}`;
+        }
+      }
+      return {
+        ...r,
+        builtin: r.id === 'default',
+        url: r.id === 'default' ? '/dsh-whale/image.png' : `/dsh-whale/role-image.png?id=${encodeURIComponent(r.id)}`,
+        pinned: Boolean(r.pinnedAt && r.pinnedAt > 0),
+        pinnedAt: r.pinnedAt || null,
+        expressions,
+        exprUrls
+      };
+    });
+    return { ok: true, active, selected: active, roles: mapped };
+  }
+
+  /* ============================== audio.json ============================== */
+
+  function readAudioStore() {
+    const idx = readJson(path.join(AUDIO_DIR, 'audio.json'), { groups: [], fragments: [] });
+    return {
+      groups: Array.isArray(idx.groups) ? idx.groups : [],
+      fragments: Array.isArray(idx.fragments) ? idx.fragments : []
+    };
+  }
+
+  function saveAudioStore(store) {
+    writeJsonAtomic(path.join(AUDIO_DIR, 'audio.json'), store);
+  }
+
+  function audioGroupsPayload() {
+    const st = readAudioStore();
+    return [...Object.values(PRESET_GROUPS), ...st.groups];
+  }
+
+  function audioFragmentsPayload() {
+    const st = readAudioStore();
+    return [
+      ...Object.values(PRESET_FRAGMENTS).map(({ rel, ...rest }) => rest),
+      ...st.fragments.map((f) => ({ ...f, preset: false, mime: f.mime || 'audio/wav' }))
+    ];
+  }
+
+  function audioPayload() {
+    return { ok: true, groups: audioGroupsPayload(), fragments: audioFragmentsPayload() };
+  }
+
+  /* ============================== bubble-imgs.json ============================== */
+
+  function readBubbleImgStore() {
+    const arr = readJson(path.join(BUBBLE_IMG_DIR, 'index.json'), []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function bubbleImgsPayload() {
+    const builtins = BUILTIN_BUBBLE_IMAGES.map((d) => ({
+      id: d.id,
+      name: d.name,
+      format: 'gif',
+      url: `/dsh-whale/bubble-img.png?id=${encodeURIComponent(d.id)}`,
+      createdAt: null,
+      builtin: true
+    }));
+    const customs = readBubbleImgStore().map((im) => ({
+      id: im.id,
+      name: String(im.name || im.id),
+      format: im.format === 'gif' ? 'gif' : 'png',
+      url: `/dsh-whale/bubble-img.png?id=${encodeURIComponent(im.id)}`,
+      createdAt: im.createdAt || null,
+      builtin: false
+    }));
+    return { ok: true, images: builtins.concat(customs) };
+  }
+
+  /* ============================== mods.json ============================== */
+
+  function listMods() {
+    const result = [];
+    const seen = new Set();
+    const sz = readSize();
+    const enabledMap = (sz.mods && isObj(sz.mods.enabled)) ? sz.mods.enabled : {};
+    const scanDir = (dir, source) => {
+      if (!fs.existsSync(dir)) return;
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (!ent.isDirectory() || !isSafeId(ent.name)) continue;
+        const manifestSafe = resolveSafePath(dir, `${ent.name}/mod.json`);
+        const relFile = `${ent.name}/index.js`;
+        const entrySafe = resolveSafePath(dir, relFile);
+        if (!manifestSafe || !entrySafe) continue;
+        const manifest = readJson(manifestSafe, null);
+        const modId = manifest && typeof manifest.id === 'string' ? manifest.id.trim() : '';
+        if (!modId || !isSafeId(modId) || seen.has(modId)) continue;
+        seen.add(modId);
+        // P1-5: Always normalize name to non-empty string so aboutRender never throws TypeError
+        const modName = (typeof manifest.name === 'string' && manifest.name.trim()) ? manifest.name.trim() : modId;
+        const isEnabled = Object.prototype.hasOwnProperty.call(enabledMap, modId)
+          ? enabledMap[modId] === true
+          : manifest.defaultEnabled === true;
+        result.push({
+          ...manifest,
+          id: modId,
+          name: modName,
+          file: relFile,
+          found: true,
+          enabled: isEnabled,
+          source,
+          entryUrl: source === 'builtin' ? `asset/mods/${relFile}` : `asset/user-mods/${relFile}`
+        });
+      }
+    };
+    scanDir(path.join(PACKAGE_ROOT, 'assets', 'mods'), 'builtin');
+    scanDir(USER_MODS_DIR, 'user');
+    result.sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100) || String(a.id).localeCompare(String(b.id)));
+    const desktopOn = result.some((m) => m.id === 'desktop-mode' && m.found && m.enabled);
+    for (const m of result) {
+      m.needsDesktop = Boolean(m.requiresDesktop && !desktopOn);
+    }
+    return result;
+  }
+
+  return {
+    paths,
+    readSize,
+    saveSize,
+    readBubble,
+    saveBubble,
+    readUsageSettings,
+    writeUsageSettings,
+    builtinStarCatRole,
+    readRoleStore,
+    saveRoleStore,
+    findCustomRoleImage,
+    findCustomExprImage,
+    rolesPayload,
+    readAudioStore,
+    saveAudioStore,
+    audioGroupsPayload,
+    audioFragmentsPayload,
+    audioPayload,
+    readBubbleImgStore,
+    bubbleImgsPayload,
+    listMods
   };
-  scanDir(path.join(PACKAGE_ROOT, 'assets', 'mods'), 'builtin');
-  scanDir(USER_MODS_DIR, 'user');
-  result.sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100) || String(a.id).localeCompare(String(b.id)));
-  return result;
+}
+
+function statFileForAbout(filePath, label) {
+  try {
+    if (filePath && fs.existsSync(filePath)) {
+      const st = fs.statSync(filePath);
+      return {
+        label: label || path.basename(filePath),
+        found: true,
+        path: filePath,
+        bytes: st.size,
+        mtime: st.mtimeMs
+      };
+    }
+  } catch {}
+  return {
+    label: label || path.basename(String(filePath || '')),
+    found: false,
+    path: filePath || '',
+    candidates: 1
+  };
 }
 
 /* ============================== HTTP helpers ============================== */
@@ -648,7 +822,13 @@ function sendJson(res, req, obj, code = 200) {
 }
 
 function sendFile(res, req, filePath, contentType) {
-  if (!filePath || !fs.existsSync(filePath)) {
+  let validFile = false;
+  try {
+    validFile = Boolean(filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile());
+  } catch {
+    validFile = false;
+  }
+  if (!validFile) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...corsHeadersFor(req) });
     res.end('not found');
     return;
@@ -701,6 +881,43 @@ function detectExtFromMime(mimePart) {
 /* ============================== Server ============================== */
 
 async function startServer(opts = {}) {
+  const store = createRuntimeStore(opts);
+  const {
+    DATA_DIR,
+    RUNTIME_PTR_PATH,
+    ROLES_DIR,
+    AUDIO_DIR,
+    BUBBLE_IMG_DIR,
+    USER_MODS_DIR,
+    SIZE_FILE,
+    BUBBLE_FILE,
+    USAGE_SETTINGS_FILE,
+    TURN_STATE_FILE,
+    PLACEMENT_FILE
+  } = store.paths;
+  const {
+    readSize,
+    saveSize,
+    readBubble,
+    saveBubble,
+    readUsageSettings,
+    writeUsageSettings,
+    builtinStarCatRole,
+    readRoleStore,
+    saveRoleStore,
+    findCustomRoleImage,
+    findCustomExprImage,
+    rolesPayload,
+    readAudioStore,
+    saveAudioStore,
+    audioGroupsPayload,
+    audioFragmentsPayload,
+    audioPayload,
+    readBubbleImgStore,
+    bubbleImgsPayload,
+    listMods
+  } = store;
+
   ensureDir(DATA_DIR);
   ensureDir(ROLES_DIR);
   ensureDir(AUDIO_DIR);
@@ -1128,8 +1345,8 @@ async function startServer(opts = {}) {
         if (builtin) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', builtin.file), builtin.mime);
         if (!isSafeId(id)) return sendJson(res, req, { ok: false, error: 'invalid image id' }, 400);
         for (const ext of ['gif', 'png', 'webp', 'jpg']) {
-          const p = safeChildPath(BUBBLE_IMG_DIR, `${id}.${ext}`);
-          if (p && fs.existsSync(p)) return sendFile(res, req, p);
+          const p = resolveSafePath(BUBBLE_IMG_DIR, `${id}.${ext}`);
+          if (p) return sendFile(res, req, p);
         }
         return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'bubble-rice.gif'), 'image/gif');
       }
@@ -1235,8 +1452,8 @@ async function startServer(opts = {}) {
         const preset = PRESET_FRAGMENTS[id];
         if (preset) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
         for (const ext of ['wav', 'mp3', 'ogg']) {
-          const p = safeChildPath(AUDIO_DIR, `${id}.${ext}`);
-          if (p && fs.existsSync(p)) return sendFile(res, req, p);
+          const p = resolveSafePath(AUDIO_DIR, `${id}.${ext}`);
+          if (p) return sendFile(res, req, p);
         }
         return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
       }
@@ -1249,8 +1466,8 @@ async function startServer(opts = {}) {
         if (preset) return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', preset.rel), preset.mime);
         if (isSafeId(fid)) {
           for (const ext of ['wav', 'mp3', 'ogg']) {
-            const p = safeChildPath(AUDIO_DIR, `${fid}.${ext}`);
-            if (p && fs.existsSync(p)) return sendFile(res, req, p);
+            const p = resolveSafePath(AUDIO_DIR, `${fid}.${ext}`);
+            if (p) return sendFile(res, req, p);
           }
         }
         return sendFile(res, req, path.join(PACKAGE_ROOT, 'assets', 'sounds', 'nya_press.wav'), 'audio/wav');
@@ -1279,10 +1496,24 @@ async function startServer(opts = {}) {
         if (rel.startsWith('user-mods/')) {
           return sendFile(res, req, resolveSafePath(USER_MODS_DIR, rel.slice('user-mods/'.length)));
         }
-        return sendFile(res, req, resolveSafePath(path.join(PACKAGE_ROOT, 'assets'), rel));
+        const builtinAsset = resolveSafePath(path.join(PACKAGE_ROOT, 'assets'), rel);
+        if (builtinAsset && fs.existsSync(builtinAsset)) {
+          return sendFile(res, req, builtinAsset);
+        }
+        if (rel.startsWith('mods/')) {
+          const userModAsset = resolveSafePath(USER_MODS_DIR, rel.slice('mods/'.length));
+          if (userModAsset && fs.existsSync(userModAsset)) {
+            return sendFile(res, req, userModAsset);
+          }
+        }
+        return sendFile(res, req, builtinAsset);
       }
 
       if (sub === 'about.json') {
+        const ua = String((req && req.headers && req.headers['user-agent']) || '');
+        const mods = listMods();
+        const pkgJson = readJson(path.join(PACKAGE_ROOT, 'package.json'), {});
+        const pkgVer = (pkgJson && pkgJson.version) ? String(pkgJson.version) : VERSION;
         return sendJson(res, req, {
           ok: true,
           name: PLUGIN_ID,
@@ -1292,7 +1523,44 @@ async function startServer(opts = {}) {
           platform: 'Google Antigravity',
           dataDir: DATA_DIR,
           port: currentPort,
-          mods: listMods()
+          plugin: {
+            id: PLUGIN_ID,
+            name: '星辉猫娘额度挂件',
+            version: VERSION,
+            label: `v${VERSION} · StarCat`,
+            channel: 'stable',
+            packageVersion: pkgVer
+          },
+          client: {
+            kind: /electron/i.test(ua) ? 'desktop' : 'web',
+            via: 'Antigravity Sidecar'
+          },
+          runtime: {
+            platform: process.platform,
+            arch: process.arch,
+            node: process.version,
+            dsh: 'Antigravity',
+            profile: '',
+            dataHome: DATA_DIR,
+            uptimeSec: Math.floor(process.uptime())
+          },
+          build: {
+            host: statFileForAbout(__filename, '宿主服务'),
+            widget: statFileForAbout(path.join(PACKAGE_ROOT, 'assets', 'whale-widget.js'), '挂件内核'),
+            components: [
+              statFileForAbout(path.join(PACKAGE_ROOT, 'assets', 'whale-mods.js'), 'MOD 运行时'),
+              statFileForAbout(path.join(PACKAGE_ROOT, 'src', 'telemetry.cjs'), '遥测客户端'),
+              statFileForAbout(path.join(PACKAGE_ROOT, 'src', 'merged-quotes.cjs'), '图文池配置')
+            ]
+          },
+          data: [
+            statFileForAbout(SIZE_FILE, '外观与设置'),
+            statFileForAbout(BUBBLE_FILE, '泡泡配置'),
+            statFileForAbout(USAGE_SETTINGS_FILE, '提示与音效'),
+            statFileForAbout(TURN_STATE_FILE, '回合状态'),
+            statFileForAbout(path.join(ROLES_DIR, 'roles.json'), '角色配置')
+          ],
+          mods
         });
       }
       if (sub === 'update-check.json') {

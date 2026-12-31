@@ -10,8 +10,8 @@
     "handAxisPct": 43.76,
     "handCenterYPct": 95,
     "handOutlinePct": 100,
-    "skinColor": "#FFEDE6",
-    "inkColor": "#4C2326",
+    "skinColor": "#FEE3DB",
+    "inkColor": "#232153",
     "typingAngleMode": "position-split",
     "handTypingAngleDeg": 60,
     "filterShortcutKeys": false,
@@ -470,7 +470,7 @@
         parent.appendChild(el);
         return el;
       }
-      var panel=node(container,'div','display:flex;flex-direction:column;min-height:0;max-height:min(65vh,535px);color:#203170;font:13px/1.5 system-ui;accent-color:#203170');
+      var panel=node(container,'div','display:flex;flex-direction:column;min-height:0;max-height:min(65vh,535px);color:#5b46b2;font:13px/1.5 system-ui;accent-color:#5b46b2');
       var list=node(panel,'div','overflow:auto;min-height:0;padding:0 6px 6px;overscroll-behavior:contain');
       var widget=ctx.widget.getRoot(), rect=widget && widget.getBoundingClientRect();
       var ratio=rect && rect.height && rect.width ? rect.width/rect.height : 1;
@@ -513,7 +513,7 @@
       }
       var axisLine=handle('axis','拖动调整对称轴',1,'ew-resize','width:10px;height:100%;top:50%','height:100%;border-left:1px dashed #213059');
       var heightLine=handle('height','拖动调整垂直位置',1,'ns-resize','width:100%;height:10px;left:50%','width:100%;border-top:1px dashed #213059');
-      var center=handle('center','拖动调整位置',2,'move','width:16px;height:16px','width:7px;height:7px;border-radius:50%;corner-shape:round;background:#203170;box-shadow:0 0 0 1px white');
+      var center=handle('center','拖动调整位置',2,'move','width:16px;height:16px','width:7px;height:7px;border-radius:50%;corner-shape:round;background:#5b46b2;box-shadow:0 0 0 1px white');
       var bottom=handle('bottom','拖动调整下压距离',3,'ns-resize','height:10px','width:100%;height:2px;background:#633524');
       var sides=['left','right'].map(function (name) { return handle(name,'拖动调整双手间距',4,'ew-resize','width:10px','height:100%;width:2px;background:#864b34'); });
       function preview() {
@@ -588,7 +588,7 @@
       function slider(parent,key,label,unit) {
         var row=node(parent,'div',rowCss);
         node(row,'span','min-width:5.3em',label);
-        var bar=node(row,'input','flex:1;min-width:0;width:0;margin:0;accent-color:#203170;cursor:pointer');
+        var bar=node(row,'input','flex:1;min-width:0;width:0;margin:0;accent-color:#5b46b2;cursor:pointer');
         var input=node(row,'input','width:53px;padding:0;border:0;background:transparent;color:inherit;font:12px system-ui;text-align:right;appearance:textfield');
         bar.type='range'; input.type='number';
         bar.min=input.min=ranges[key][0]; bar.max=input.max=ranges[key][1]; bar.step='1'; input.step='0.01';
@@ -604,7 +604,7 @@
       var look=section('★ 手手外观设置'), colors=node(look,'div',grid);
       function color(key,label) {
         var row=node(colors,'div',card,label);
-        var el=node(row,'input','flex:1;min-width:0;width:40px;height:24px;cursor:pointer;border:1px solid #203170;border-radius:6px;padding:0');
+        var el=node(row,'input','flex:1;min-width:0;width:40px;height:24px;cursor:pointer;border:1px solid #5b46b2;border-radius:6px;padding:0');
         el.type='color'; bind(el,key,label); reset(row,key,label);
       }
       color('skinColor','填充色'); color('inkColor','描边色');
@@ -624,7 +624,7 @@
       var checks=node(behavior,'div',grid);
       function check(key,label) {
         var row=node(checks,'div',card), wrap=node(row,'label',rowCss+'flex:1;margin:0;cursor:pointer');
-        var el=node(wrap,'input','width:17px;height:17px;margin:0;accent-color:#203170');
+        var el=node(wrap,'input','width:17px;height:17px;margin:0;accent-color:#5b46b2');
         el.type='checkbox'; bind(el,key,label); node(wrap,'span','',label); reset(row,key,label);
       }
       check('typingBodyPress','打字时本体轻按'); check('filterShortcutKeys','过滤快捷键');
@@ -673,7 +673,7 @@
           });
         });
         chain.then(function () { save.disabled=false; status.textContent='已保存'; },function () { save.disabled=false; status.textContent='保存失败'; });
-      },action+'background:#203170;color:white');
+      },action+'background:#5b46b2;color:white');
       refresh();
       return function () { closed=true; if (panel.parentNode) panel.parentNode.removeChild(panel); };
     }

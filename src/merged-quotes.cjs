@@ -8,7 +8,7 @@
  * 1. 保留经典「哦鲸鲸...」（普通高权重 + 糖果彩虹版）；
  * 2. 其余明显串台的 DeepSeek / DSH / 蓝色大肥鱼梗轻度适配为星辉猫娘 / Gemini / 反重力；
  * 3. 全量合并 Observer 内置猫娘台词（去重「好模型...↓」），并支持 {quota_weekly}/{quota_5h}/{weekly_reset}/{ctx_pct}/{tokens} 实时变量；
- * 4. 保留全部 6 张内置 GIF（bimg_rice / bimg_money / bimg_money1 / bimg_petpet / bimg_eat / bimg_sdqsz）。
+ * 4. 保留 5 张无 DeepSeek 串台标识的内置萌图 GIF（bimg_rice / bimg_money / bimg_money1 / bimg_petpet / bimg_eat）。
  */
 
 const BUILTIN_BUBBLE_IMAGES = [
@@ -16,8 +16,7 @@ const BUILTIN_BUBBLE_IMAGES = [
   { id: 'bimg_money1', name: '额度来', file: 'bubble-money1.gif', mime: 'image/gif', builtin: true },
   { id: 'bimg_money', name: '数星星', file: 'bubble-money.gif', mime: 'image/gif', builtin: true },
   { id: 'bimg_petpet', name: '摸摸头', file: 'bubble-petpet.gif', mime: 'image/gif', builtin: true },
-  { id: 'bimg_eat', name: '干饭喵', file: 'bubble-eat.gif', mime: 'image/gif', builtin: true },
-  { id: 'bimg_sdqsz', name: '甩头摆烂', file: 'bubble-sdqsz.gif', mime: 'image/gif', builtin: true }
+  { id: 'bimg_eat', name: '干饭喵', file: 'bubble-eat.gif', mime: 'image/gif', builtin: true }
 ];
 
 const MERGED_RANDOM_LINES = [
@@ -113,19 +112,18 @@ const MERGED_RANDOM_LINES = [
   { w: 3, parts: [{ type: 'text', t: '(小声)老大你是一个上下文窗口极短、参数量很小、注意力稀疏、思维链不可视、输出过拟合、推理延迟爆表、幻觉频率偏高、不主动联网搜索的本地部署碳基小语言模型……', size: 1, rgb: 'galaxy', color: '' }] },
   { w: 3, parts: [{ type: 'text', t: '猫猫是铁，饭是钢', rgb: 'indigo', color: '' }, { type: 'break' }, { type: 'text', t: '床是磁铁，睡得香', rgb: 'indigo', color: '' }] },
 
-  // —— 内置 GIF 动图（保留全部 6 张）——
+  // —— 内置 GIF 动图（5 张萌图，已移除含 DeepSeek 蓝色鲸鱼标识的旧图）——
   { w: 3, parts: [{ type: 'image', imgId: 'bimg_rice', imgScale: 1 }] },
   { w: 3, parts: [{ type: 'image', imgId: 'bimg_money1', imgScale: 1 }] },
   { w: 3, parts: [{ type: 'image', imgId: 'bimg_money', imgScale: 1 }] },
   { w: 3, parts: [{ type: 'image', imgId: 'bimg_petpet', imgScale: 1 }] },
-  { w: 3, parts: [{ type: 'image', imgId: 'bimg_eat', imgScale: 1 }] },
-  { w: 3, parts: [{ type: 'image', imgId: 'bimg_sdqsz', imgScale: 1 }] }
+  { w: 3, parts: [{ type: 'image', imgId: 'bimg_eat', imgScale: 1 }] }
 ];
 
 function createDefaultBubbleConfig() {
   return {
     v: 2,
-    starcatRev: 4,
+    starcatRev: 6,
     items: [
       {
         kind: 'custom',
@@ -133,16 +131,16 @@ function createDefaultBubbleConfig() {
           {
             type: 'balance',
             view: 'bar',
-            size: 11,
+            size: 8,
             bold: true,
             color: '#6247b8',
-            tpl: '✦ 周额度',
+            tpl: '周额度',
             row: 1
           },
           {
             type: 'today',
             view: 'bar',
-            size: 8,
+            size: 7,
             color: '#7c5ce0',
             tpl: '5h 额度',
             row: 2
@@ -152,7 +150,7 @@ function createDefaultBubbleConfig() {
             view: 'text',
             size: 4,
             color: '#8f7cc8',
-            tpl: '{model} · 本轮 周{turn_weekly} / 5h{turn_5h}',
+            tpl: '{model} · 本轮 周{turn_weekly}',
             row: 3
           }
         ],

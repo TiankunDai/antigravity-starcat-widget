@@ -88,8 +88,9 @@ test('merged default bubble has bar weekly + bar 5h + turn status + purple merge
   assert.ok(texts.some((t) => t.includes('好猫猫')));
   assert.ok(texts.some((t) => t.includes('{quota_weekly}')));
   assert.ok(texts.some((t) => t.includes('小鱼干')), 'Random pool should use catgirl 小鱼干 phrasing');
-  for (const oldPhrase of ['吃大米', '吃白饭', '去吃饭', '饭是钢', '干饭喵']) {
-    assert.equal(texts.some((t) => t.includes(oldPhrase)), false, `Old rice phrase should be replaced: ${oldPhrase}`);
+  assert.ok(texts.some((t) => t === '压力一只哈基米？！'), 'Random pool should use 哈基米 phrasing');
+  for (const oldPhrase of ['吃大米', '吃白饭', '去吃饭', '饭是钢', '干饭喵', '大肥猫']) {
+    assert.equal(texts.some((t) => t.includes(oldPhrase)), false, `Old phrase should be replaced: ${oldPhrase}`);
   }
   assert.equal(quotes.BUILTIN_BUBBLE_IMAGES.some((im) => im.name.includes('米') || im.name.includes('干饭')), false);
   for (const id of ['bimg_rice', 'bimg_money1', 'bimg_money', 'bimg_petpet', 'bimg_eat']) {
@@ -183,6 +184,8 @@ test('v1.1.1 whale-widget.js removes DeepSeek/DSH/ledger/peak UI and preserves �
   assert.equal(ww.includes('吃饱大米'), false, 'Rice quotes must be replaced with 小鱼干');
   assert.equal(ww.includes('吃白饭'), false, 'Rice quotes must be replaced with 小鱼干');
   assert.equal(ww.includes('压力一只蓝色大肥鱼'), false, 'Legacy RANDOM_GROUPS must be replaced with StarCat copy');
+  assert.equal(ww.includes('大肥猫'), false, 'All 大肥猫 phrases should be replaced with 哈基米');
+  assert.ok(ww.includes('压力一只哈基米？！'));
   assert.ok(ww.includes('吃饱小鱼干就继续干活喵！'));
 });
 
@@ -393,6 +396,7 @@ test('P1-1 concurrent server instances are completely isolated & P1-2/P1-3 migra
           lines: [
             { w: 3, parts: [{ type: 'text', t: '我的自定义混合台词' }, { type: 'image', imgId: 'bimg_sdqsz' }] },
             { w: 3, parts: [{ type: 'text', t: '吃饱大米就继续干活喵！' }] },
+            { w: 3, parts: [{ type: 'text', t: '压力一只星辉大肥猫？！' }] },
             { w: 3, parts: [{ type: 'image', imgId: 'bimg_sdqsz' }] }
           ]
         }]
@@ -430,13 +434,14 @@ test('P1-1 concurrent server instances are completely isolated & P1-2/P1-3 migra
     assert.equal(szA.scale, 2.2);
     assert.equal(szB.scale, 0.75);
 
-    // P1-3 & v1.1.3: Mixed line preserves user text and only removes bimg_sdqsz part; legacy rice quote upgrades in-place to 小鱼干
+    // P1-3 & v1.1.4: Mixed line preserves user text and only removes bimg_sdqsz part; legacy rice & 大肥猫 quotes upgrade in-place
     const bubA = await (await fetch(instA.url + '/dsh-whale/bubble.json')).json();
     const randLines = bubA.config.items[1].modules[0].lines;
-    assert.equal(randLines.length, 2);
+    assert.equal(randLines.length, 3);
     assert.equal(randLines[0].parts.length, 1);
     assert.equal(randLines[0].parts[0].t, '我的自定义混合台词');
     assert.equal(randLines[1].parts[0].t, '吃饱小鱼干就继续干活喵！');
+    assert.equal(randLines[2].parts[0].t, '压力一只哈基米？！');
 
     // P1-2: Legacy turnCost items upgraded in-place while preserving user custom line; future user edits with '✦ 周额度' NOT wiped
     const usA = await (await fetch(instA.url + '/dsh-whale/usage-settings.json')).json();

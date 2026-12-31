@@ -18,7 +18,7 @@ const { execFile } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const PLUGIN_ID = 'antigravity-starcat-widget';
-const VERSION = '1.1.3';
+const VERSION = '1.1.4';
 const BIND_HOST = '127.0.0.1';
 const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -339,18 +339,25 @@ function createRuntimeStore(opts = {}) {
 
   /* ============================== bubble.json ============================== */
 
-  const LEGACY_RICE_TEXT_MAP = {
+  const LEGACY_QUOTE_TEXT_MAP = {
     '吃饱大米就继续干活喵！': '吃饱小鱼干就继续干活喵！',
     '没吃饱喵': '小鱼干没吃够喵',
     '我...我...我也要挣周额度吗？': '我...我...我也要挣小鱼干吗？',
     '我去吃饭啦！测完叫我': '我去啃小鱼干啦！测完叫我',
-    '我不是吃白饭的星辉大肥猫...': '我不是白蹭小鱼干的星辉大肥猫...',
+    '压力一只星辉大肥猫？！': '压力一只哈基米？！',
+    '我不是吃白饭的星辉大肥猫...': '我不是白蹭小鱼干的哈基米...',
+    '我不是白蹭小鱼干的星辉大肥猫...': '我不是白蹭小鱼干的哈基米...',
     '疯狂星期四你能 V 本喵 50% 周额度吗...': '疯狂星期四你能 V 本喵 50 包小鱼干吗...',
-    '我就是吃白饭的星辉大肥猫！': '我就是白蹭小鱼干的星辉大肥猫！',
+    '我就是吃白饭的星辉大肥猫！': '我就是白蹭小鱼干的哈基米！',
+    '我就是白蹭小鱼干的星辉大肥猫！': '我就是白蹭小鱼干的哈基米！',
     '我能去你家吃饭吗？就一碗！': '我能去你家蹭小鱼干吗？就一小把！',
+    '星辉猫娘的生活也并非一帆风顺...': '哈基米的生活也并非一帆风顺...',
     '你这个吃白饭的用户！': '你这个白嫖小鱼干的用户！',
     '啊，有点饿了，中午该吃点什么呢...': '啊，有点饿了，中午该炫哪款小鱼干呢...',
+    '压力一只小猫？': '忍心压力一只哈基米吗？',
+    '就算是大肥猫，也会有想摆烂的一天...': '就算是哈基米，也会有想摆烂的一天...',
     '让我看看，今天有没有好吃的 token': '让我看看，今天有没有香喷喷的小鱼干 token',
+    '超级猫猫在进行': '超级哈基米在进行',
     '猫猫是铁，饭是钢': '猫猫是铁，小鱼干是钢',
     '床是磁铁，睡得香': '猫窝是磁铁，睡得香'
   };
@@ -358,7 +365,7 @@ function createRuntimeStore(opts = {}) {
   function migrateBubbleConfig(saved) {
     let dirty = false;
     const rev = Number(saved.starcatRev) || 0;
-    if (rev < 7) {
+    if (rev < 8) {
       if (!saved.userEdited) {
         return { cfg: createDefaultBubbleConfig(), dirty: true };
       }
@@ -376,7 +383,7 @@ function createRuntimeStore(opts = {}) {
             m.size = 7;
             dirty = true;
           }
-          // Strip only bimg_sdqsz image part (rev < 6) & upgrade built-in rice phrases to 小鱼干 in-place (rev < 7)
+          // Strip only bimg_sdqsz image part (rev < 6) & upgrade built-in rice/大肥猫 phrases to 小鱼干/哈基米 in-place (rev < 8)
           if (m.type === 'random' && Array.isArray(m.lines)) {
             const nextLines = [];
             for (const ln of m.lines) {
@@ -390,9 +397,9 @@ function createRuntimeStore(opts = {}) {
                 parts = parts.filter((p) => !(p && p.imgId === 'bimg_sdqsz'));
               }
               parts = parts.map((p) => {
-                if (p && p.type === 'text' && typeof p.t === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_RICE_TEXT_MAP, p.t)) {
+                if (p && p.type === 'text' && typeof p.t === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_QUOTE_TEXT_MAP, p.t)) {
                   dirty = true;
-                  return { ...p, t: LEGACY_RICE_TEXT_MAP[p.t] };
+                  return { ...p, t: LEGACY_QUOTE_TEXT_MAP[p.t] };
                 }
                 return p;
               });
@@ -405,7 +412,7 @@ function createRuntimeStore(opts = {}) {
           }
         }
       }
-      saved.starcatRev = 7;
+      saved.starcatRev = 8;
       dirty = true;
     }
     return { cfg: saved, dirty };
@@ -434,7 +441,7 @@ function createRuntimeStore(opts = {}) {
     const cur = readBubble();
     const next = deepMerge(cur, payload);
     next.v = 2;
-    next.starcatRev = 7;
+    next.starcatRev = 8;
     next.userEdited = true;
     if (Array.isArray(payload.items)) next.items = payload.items;
     else if (!Array.isArray(next.items)) next.items = cur.items;

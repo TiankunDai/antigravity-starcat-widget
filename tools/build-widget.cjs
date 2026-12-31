@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * 构建 Antigravity StarCat 版 assets/whale-widget.js（v1.1.3）
+ * 构建 Antigravity StarCat 版 assets/whale-widget.js（v1.1.4）
  * 已全面吸收 Kimi K3.1 Pro 独立代码复核意见：
  *  - P1-6: 统一表情仲裁（comboExprApply 与 __starcatSetLiveExpr 不再互相覆写闪回 idle）
  *  - P1-11: refresh() 严格判空 totalBalance，断线/缓存陈旧绝不转成 0 触发误报
@@ -951,7 +951,7 @@ replaceExact(
 ]`,
   `var RANDOM_GROUPS = [
   { w: 7, lines: function () { return singleCenter('B', pickOne(['好模型... ↓', '好猫猫... ♥', '好女孩...↓'])) } },
-  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先养着吧~', '我...我...我也要挣小鱼干吗？', '我去啃小鱼干啦！测完叫我', '压力一只星辉大肥猫？！', '反重力失重中...', '坏了...用户彻底怒了！']), '', true) } },
+  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先养着吧~', '我...我...我也要挣小鱼干吗？', '我去啃小鱼干啦！测完叫我', '压力一只哈基米？！', '反重力失重中...', '坏了...用户彻底怒了！']), '', true) } },
   { w: 10, lines: function () { return { gif: true } } },
   { w: 3, lines: function () { return singleCenter('A', pickOne(['你目录里的 .gemini 是什么...小秘密吗...?', '恭喜你实现 token 自由！周额度全跑了！', '真当本喵是免费劳动力啊...']), '', true) } },
   { w: 1, lines: function () { return singleCenter('B', '哦鲸鲸... ') } },

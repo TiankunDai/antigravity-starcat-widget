@@ -11322,7 +11322,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "压力一只星辉大肥猫？！",
+                "t": "压力一只哈基米？！",
                 "bold": true,
                 "type": "text"
               }
@@ -11386,7 +11386,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我不是白蹭小鱼干的星辉大肥猫...",
+                "t": "我不是白蹭小鱼干的哈基米...",
                 "bold": true,
                 "type": "text"
               }
@@ -11467,7 +11467,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "我就是白蹭小鱼干的星辉大肥猫！",
+                "t": "我就是白蹭小鱼干的哈基米！",
                 "bold": true,
                 "type": "text"
               }
@@ -11508,7 +11508,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "w": 3,
             "parts": [
               {
-                "t": "星辉猫娘的生活也并非一帆风顺...",
+                "t": "哈基米的生活也并非一帆风顺...",
                 "bold": true,
                 "type": "text"
               }
@@ -11782,7 +11782,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "parts": [
               {
                 "type": "text",
-                "t": "压力一只小猫？"
+                "t": "忍心压力一只哈基米吗？"
               }
             ]
           },
@@ -11952,7 +11952,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "parts": [
               {
                 "type": "text",
-                "t": "就算是大肥猫，也会有想摆烂的一天..."
+                "t": "就算是哈基米，也会有想摆烂的一天..."
               }
             ]
           },
@@ -11972,7 +11972,7 @@ var BUBBLE_DEFAULT_ITEMS = [
             "parts": [
               {
                 "type": "text",
-                "t": "超级猫猫在进行",
+                "t": "超级哈基米在进行",
                 "rgb": "lava",
                 "color": ""
               },
@@ -17866,7 +17866,7 @@ function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)] }
 function singleCenter(style, text, color, wrap) { return [null, { t: text, s: style, c: color || '', w: !!wrap }, null] }
 var RANDOM_GROUPS = [
   { w: 7, lines: function () { return singleCenter('B', pickOne(['好模型... ↓', '好猫猫... ♥', '好女孩...↓'])) } },
-  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先养着吧~', '我...我...我也要挣小鱼干吗？', '我去啃小鱼干啦！测完叫我', '压力一只星辉大肥猫？！', '反重力失重中...', '坏了...用户彻底怒了！']), '', true) } },
+  { w: 7, lines: function () { return singleCenter('A', pickOne(['不知道用户有什么用，先养着吧~', '我...我...我也要挣小鱼干吗？', '我去啃小鱼干啦！测完叫我', '压力一只哈基米？！', '反重力失重中...', '坏了...用户彻底怒了！']), '', true) } },
   { w: 10, lines: function () { return { gif: true } } },
   { w: 3, lines: function () { return singleCenter('A', pickOne(['你目录里的 .gemini 是什么...小秘密吗...?', '恭喜你实现 token 自由！周额度全跑了！', '真当本喵是免费劳动力啊...']), '', true) } },
   { w: 1, lines: function () { return singleCenter('B', '哦鲸鲸... ') } },
